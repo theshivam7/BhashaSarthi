@@ -1,4 +1,3 @@
-// All Indian languages supported by Gemini 2.5 Flash, sorted alphabetically
 export default {
   as: 'Assamese',
   bn: 'Bengali',

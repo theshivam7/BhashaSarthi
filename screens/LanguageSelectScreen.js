@@ -1,49 +1,45 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { StyleSheet, View, FlatList, TextInput, TouchableOpacity } from 'react-native';
+import { useEffect, useState } from 'react';
+import { FlatList, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import LanguageItem from '../components/LanguageItem';
 import colors from '../utils/colors';
-import supportedLanguages from '../utils/supportedLanguages';
+import languages from '../utils/supportedLanguages';
 
 export default function LanguageSelectScreen({ navigation, route }) {
-  const { title, selected, mode } = route.params || {};
+  const { side, selected } = route.params;
   const [query, setQuery] = useState('');
 
   useEffect(() => {
     navigation.setOptions({
-      headerTitle: title || 'Select Language',
+      headerTitle: side === 'from' ? 'Translate from' : 'Translate to',
       headerRight: () => (
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.closeBtn}>
+        <TouchableOpacity
+          style={styles.close}
+          onPress={() => navigation.goBack()}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+        >
           <Ionicons name="close" size={24} color={colors.text} />
         </TouchableOpacity>
       ),
     });
-  }, [navigation, title]);
+  }, [navigation, side]);
 
-  const filtered = useMemo(() => {
-    const keys = Object.keys(supportedLanguages);
-    if (!query.trim()) return keys;
-    const q = query.toLowerCase();
-    return keys.filter((k) => supportedLanguages[k].toLowerCase().includes(q));
-  }, [query]);
-
-  const onSelect = useCallback(
-    (key) => {
-      const paramKey = mode === 'to' ? 'lang_to' : 'lang_from';
-      navigation.navigate('Main', {
-        screen: 'Translate',
-        params: { [paramKey]: key },
-      });
-    },
-    [mode, navigation]
+  const search = query.trim().toLowerCase();
+  const codes = Object.keys(languages).filter((code) =>
+    languages[code].toLowerCase().includes(search),
   );
 
+  // popTo returns to the open app screen; navigate would stack a second copy of it.
+  const select = (code) =>
+    navigation.popTo('Main', { screen: 'Translate', params: { side, code } });
+
   return (
-    <View style={styles.container}>
-      <View style={styles.searchBox}>
-        <Ionicons name="search" size={18} color={colors.textMuted} style={styles.searchIcon} />
+    <View style={styles.screen}>
+      <View style={styles.search}>
+        <Ionicons name="search" size={18} color={colors.textMuted} />
         <TextInput
-          style={styles.searchInput}
+          style={styles.input}
           placeholder="Search language..."
           placeholderTextColor={colors.textMuted}
           value={query}
@@ -51,19 +47,19 @@ export default function LanguageSelectScreen({ navigation, route }) {
           autoCorrect={false}
           clearButtonMode="while-editing"
           keyboardAppearance="dark"
+          accessibilityLabel="Search language"
         />
       </View>
       <FlatList
-        data={filtered}
+        data={codes}
+        keyExtractor={(code) => code}
         renderItem={({ item }) => (
           <LanguageItem
-            text={supportedLanguages[item]}
+            text={languages[item]}
             selected={item === selected}
-            onPress={() => onSelect(item)}
+            onPress={() => select(item)}
           />
         )}
-        keyExtractor={(item) => item}
-        showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
       />
@@ -72,20 +68,19 @@ export default function LanguageSelectScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: colors.background },
   list: { paddingBottom: 30 },
-  searchBox: {
+  search: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: 12,
+    gap: 8,
     margin: 16,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  searchIcon: { marginRight: 8 },
-  searchInput: { flex: 1, fontSize: 15, color: colors.text, fontFamily: 'Roboto-Regular' },
-  closeBtn: { padding: 4, marginRight: 4 },
+  input: { flex: 1, minHeight: 44, fontSize: 15, color: colors.text, fontFamily: 'Roboto-Regular' },
+  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

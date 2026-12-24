@@ -6,29 +6,18 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "cover",
-      "backgroundColor": "#09090B"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.theshivam7.BhashaSarthi",
       "buildNumber": "1",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "BhashaSarthi uses the microphone to record voice input for translation.",
-        "NSSpeechRecognitionUsageDescription": "BhashaSarthi uses speech recognition to transcribe your voice for translation.",
-        "NSUserTrackingUsageDescription": "This app does not track you.",
         "ITSAppUsesNonExemptEncryption": false
       },
       "privacyManifests": {
         "NSPrivacyAccessedAPITypes": [
           {
             "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
-            "NSPrivacyAccessedAPITypeReasons": [
-              "CA92.1"
-            ]
+            "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]
           }
         ]
       }
@@ -40,23 +29,34 @@
       },
       "package": "com.theshivam7.BhashaSarthi",
       "versionCode": 1,
-      "edgeToEdgeEnabled": true,
-      "permissions": [
-        "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS"
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-font",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/adaptive-icon.png",
+          "imageWidth": 220,
+          "backgroundColor": "#09090B"
+        }
+      ],
       [
         "expo-audio",
         {
-          "microphonePermission": "BhashaSarthi uses the microphone to record voice input for translation."
+          "microphonePermission": "BhashaSarthi uses the microphone to record voice input for translation.",
+          "enableBackgroundPlayback": false
         }
-      ]
+      ],
+      "@react-native-firebase/app",
+      "@react-native-firebase/app-check",
+      ["expo-build-properties", { "ios": { "useFrameworks": "dynamic" } }]
     ],
     "extra": {
       "eas": {
