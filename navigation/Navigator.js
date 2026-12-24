@@ -5,6 +5,7 @@ import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/un
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
+import ConsentScreen from '../screens/ConsentScreen';
 import HistoryScreen from '../screens/HistoryScreen';
 import HomeScreen from '../screens/HomeScreen';
 import InfoScreen from '../screens/InfoScreen';
@@ -137,6 +138,11 @@ export default function Navigator() {
           name="LanguageSelect"
           component={LanguageSelectScreen}
           options={{ presentation: 'modal', headerLargeTitleEnabled: false }}
+        />
+        <Stack.Screen
+          name="Consent"
+          component={ConsentScreen}
+          options={{ title: 'Your data', presentation: 'modal', headerLargeTitleEnabled: false }}
         />
         <Stack.Screen name="Info" component={InfoScreen} />
       </Stack.Navigator>

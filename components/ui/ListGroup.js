@@ -28,15 +28,16 @@ export function ListGroup({ title, children }) {
   );
 }
 
-export function ListRow({ icon, title, destructive, onPress }) {
+export function ListRow({ icon, title, value, destructive, onPress }) {
   const { colors } = useTheme();
   const color = destructive ? colors.danger : colors.text;
   return (
-    <PressableScale onPress={onPress} scaleTo={0.985} style={styles.row} accessibilityLabel={title}>
+    <PressableScale onPress={onPress} scaleTo={0.985} style={styles.row} accessibilityLabel={value ? `${title}, ${value}` : title}>
       <View style={[styles.icon, { backgroundColor: colors.accentSoft }]}>
         <Icon name={icon} size={20} color={destructive ? colors.danger : colors.onAccentSoft} />
       </View>
       <Text style={[type.body, styles.rowTitle, { color }]}>{title}</Text>
+      {value && <Text style={[type.body, { color: colors.textMuted }]}>{value}</Text>}
       <Icon name="chevron" size={18} color={colors.textMuted} />
     </PressableScale>
   );

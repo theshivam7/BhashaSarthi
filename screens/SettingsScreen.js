@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Linking, StyleSheet, Text, View } from 'react-native';
 import { version } from '../package.json';
+import Appear from '../components/ui/Appear';
+import Card from '../components/ui/Card';
+import Icon from '../components/ui/Icon';
 import { ListGroup, ListRow } from '../components/ui/ListGroup';
 import PressableScale from '../components/ui/PressableScale';
 import Screen from '../components/ui/Screen';
 import SegmentedControl from '../components/ui/SegmentedControl';
-import { MIN_TOUCH, space, type, useTheme } from '../theme';
+import { useTranslator } from '../hooks/useTranslator';
+import { radius, space, type, useTheme } from '../theme';
 import { applyAppearance } from '../utils/appearance';
 import { SUPPORT_EMAIL } from '../utils/content';
 import { succeed, tap } from '../utils/haptics';
@@ -18,33 +22,34 @@ const APPEARANCES = [
 ];
 
 const confirmClearHistory = () =>
-  Alert.alert('Clear History', 'Remove all saved translations?', [
+  Alert.alert('Delete history', 'Remove all saved translations from this phone?', [
     { text: 'Cancel', style: 'cancel' },
     {
-      text: 'Clear',
+      text: 'Delete',
       style: 'destructive',
       onPress: async () => {
         try {
           await clearHistory();
           succeed();
-          Alert.alert('Done', 'Translation history cleared.');
+          Alert.alert('Done', 'Translation history deleted.');
         } catch {
-          Alert.alert('Could not clear history', 'Please try again.');
+          Alert.alert('Could not delete history', 'Please try again.');
         }
       },
     },
   ]);
 
-const sendFeedback = async () => {
+const contactSupport = async () => {
   try {
-    await Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=BhashaSarthi%20Feedback`);
+    await Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=BhashaSarthi%20support%20(v${version})`);
   } catch {
-    Alert.alert('No email app', `Send your feedback to ${SUPPORT_EMAIL}.`);
+    Alert.alert('No email app', `Write to ${SUPPORT_EMAIL}.`);
   }
 };
 
 export default function SettingsScreen({ navigation }) {
   const { colors } = useTheme();
+  const { consent } = useTranslator();
   const [appearance, setAppearance] = useState('system');
 
   useEffect(() => {
@@ -62,39 +67,55 @@ export default function SettingsScreen({ navigation }) {
 
   return (
     <Screen>
-      <ListGroup title="Appearance">
-        <View style={styles.segmented}>
-          <SegmentedControl options={APPEARANCES} value={appearance} onChange={changeAppearance} />
-        </View>
-      </ListGroup>
-      <ListGroup title="Support">
-        <ListRow icon="feedback" title="Send Feedback" onPress={sendFeedback} />
-      </ListGroup>
-      <ListGroup title="About">
-        <ListRow icon="info" title="About BhashaSarthi" onPress={openPage('about')} />
-        <ListRow icon="terms" title="Terms & Conditions" onPress={openPage('terms')} />
-        <ListRow icon="privacy" title="Privacy Policy" onPress={openPage('privacy')} />
-      </ListGroup>
-      <ListGroup title="Your data">
-        <ListRow icon="delete" title="Clear History" destructive onPress={confirmClearHistory} />
-      </ListGroup>
-
-      <View style={styles.footer}>
-        <Text style={[type.caption, { color: colors.textMuted }]}>Powered by Google Gemini · v{version}</Text>
-        <PressableScale
-          accessibilityRole="link"
-          style={styles.link}
-          onPress={() => Linking.openURL('https://www.linkedin.com/in/theshivam7/')}
-        >
-          <Text style={[type.label, { color: colors.accent }]}>Made by Shivam Sharma</Text>
+      <Appear>
+        <PressableScale scaleTo={0.98} onPress={openPage('about')} accessibilityLabel="About BhashaSarthi">
+          <Card style={styles.identity}>
+            <Image source={require('../assets/icon.png')} style={styles.appIcon} />
+            <View style={styles.identityText}>
+              <Text style={[type.title, { color: colors.text }]}>BhashaSarthi</Text>
+              <Text style={[type.caption, { color: colors.textMuted }]}>English and 21 Indian languages</Text>
+              <Text style={[type.caption, { color: colors.textMuted }]}>Version {version}</Text>
+            </View>
+            <Icon name="chevron" size={18} color={colors.textMuted} />
+          </Card>
         </PressableScale>
-      </View>
+      </Appear>
+
+      <Appear delay={60}>
+        <ListGroup title="Appearance">
+          <View style={styles.segmented}>
+            <SegmentedControl options={APPEARANCES} value={appearance} onChange={changeAppearance} />
+          </View>
+        </ListGroup>
+      </Appear>
+
+      <Appear delay={120}>
+        <ListGroup title="Privacy">
+          <ListRow
+            icon="consent"
+            title="AI data sharing"
+            value={consent ? 'On' : 'Off'}
+            onPress={() => navigation.navigate('Consent')}
+          />
+          <ListRow icon="privacy" title="Privacy Policy" onPress={openPage('privacy')} />
+          <ListRow icon="terms" title="Terms of Use" onPress={openPage('terms')} />
+          <ListRow icon="delete" title="Delete history" destructive onPress={confirmClearHistory} />
+        </ListGroup>
+      </Appear>
+
+      <Appear delay={180}>
+        <ListGroup title="Help">
+          <ListRow icon="feedback" title="Contact support" onPress={contactSupport} />
+        </ListGroup>
+      </Appear>
+
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  identity: { flexDirection: 'row', alignItems: 'center', gap: space.l },
+  appIcon: { width: 64, height: 64, borderRadius: radius.medium },
+  identityText: { flex: 1, gap: 2 },
   segmented: { padding: space.s },
-  footer: { alignItems: 'center', marginTop: space.l },
-  link: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: space.l },
 });

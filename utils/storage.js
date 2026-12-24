@@ -33,5 +33,8 @@ export async function saveRecent(code) {
   await write(RECENT, addRecent(await loadRecent(), code));
 }
 
+export const loadConsent = () => read('aiConsent', false);
+export const saveConsent = (value) => write('aiConsent', value);
+
 export const loadAppearance = () => read(APPEARANCE, 'system');
 export const saveAppearance = (value) => write(APPEARANCE, value);

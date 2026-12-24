@@ -12,7 +12,7 @@ import { useTranslator } from '../hooks/useTranslator';
 import useVoiceRecorder from '../hooks/useVoiceRecorder';
 
 export default function HomeScreen({ navigation }) {
-  const { pair, text, result, error, isLoading, ...actions } = useTranslator();
+  const { pair, text, result, error, isLoading, consent, ...actions } = useTranslator();
   const isFocused = useIsFocused();
 
   const recorder = useVoiceRecorder(actions.translateRecording, () =>
@@ -20,10 +20,13 @@ export default function HomeScreen({ navigation }) {
   );
   const isBusy = isLoading || recorder.isRecording;
 
-  const translate = () => {
+  // Nothing is recorded or sent until the user has agreed.
+  const withConsent = (action) => () => {
     Keyboard.dismiss();
-    actions.translate();
+    if (consent) action();
+    else navigation.navigate('Consent');
   };
+  const translate = withConsent(actions.translate);
 
   // Ignore the keyboard of a sheet on top, which would leave this screen scrolled.
   return (
@@ -38,7 +41,7 @@ export default function HomeScreen({ navigation }) {
         text={text}
         onChangeText={actions.setText}
         onClear={actions.clear}
-        recorder={recorder}
+        recorder={{ ...recorder, start: withConsent(recorder.start) }}
         disabled={isLoading}
       />
       {!recorder.isRecording && (

@@ -2,7 +2,7 @@ import { createContext, use, useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { translateAudio, translateText } from '../services/gemini';
 import { fail, succeed } from '../utils/haptics';
-import { loadHistory, saveRecent, saveTranslation } from '../utils/storage';
+import { loadConsent, loadHistory, saveConsent, saveRecent, saveTranslation } from '../utils/storage';
 import { errorMessage, MAX_CHARS, pickLanguage, swapTranslation } from '../utils/translation';
 
 const TranslatorContext = createContext(null);
@@ -16,6 +16,7 @@ export function TranslatorProvider({ children }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [consent, setConsent] = useState(false);
 
   const open = (entry) => {
     setPair({ from: entry.from, to: entry.to });
@@ -28,7 +29,16 @@ export function TranslatorProvider({ children }) {
     loadHistory()
       .then(([last]) => last && open(last))
       .catch((reason) => console.warn('Could not load history:', reason.message));
+    loadConsent()
+      .then(setConsent)
+      .catch((reason) => console.warn('Could not load consent:', reason.message));
   }, []);
+
+  // Permission to send text and recordings to Google, asked before the first request.
+  const changeConsent = (value) => {
+    setConsent(value);
+    saveConsent(value).catch((reason) => console.warn('Could not save:', reason.message));
+  };
 
   const run = async (request, canRetry) => {
     setIsLoading(true);
@@ -57,12 +67,15 @@ export function TranslatorProvider({ children }) {
     run(async () => ({ ...pair, original, translated: await translateText(original, pair.from, pair.to) }), true);
   };
 
-  const translateRecording = (audio) =>
-    run(async () => {
+  const translateRecording = (audio) => {
+    // Permission can be withdrawn in Settings while a recording is still running.
+    if (!consent) return undefined;
+    return run(async () => {
       const { original, translated } = await translateAudio(audio, pair.from, pair.to);
       setText(original);
       return { ...pair, original, translated };
     }, false);
+  };
 
   const swap = () => {
     const next = swapTranslation({ pair, text, result });
@@ -90,6 +103,8 @@ export function TranslatorProvider({ children }) {
     result,
     error,
     isLoading,
+    consent,
+    changeConsent,
     setText,
     setError,
     translate,

@@ -1,6 +1,8 @@
 import { useLayoutEffect } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Linking, StyleSheet, Text } from 'react-native';
+import Appear from '../components/ui/Appear';
 import Card from '../components/ui/Card';
+import { ListGroup, ListRow } from '../components/ui/ListGroup';
 import Screen from '../components/ui/Screen';
 import { space, type, useTheme } from '../theme';
 import { PAGES } from '../utils/content';
@@ -15,12 +17,21 @@ export default function InfoScreen({ navigation, route }) {
 
   return (
     <Screen>
-      {page.sections.map(([heading, body]) => (
-        <Card key={heading} style={styles.card}>
-          <Text style={[type.label, { color: colors.text }]} accessibilityRole="header">{heading}</Text>
-          <Text style={[type.body, { color: colors.textMuted }]} selectable>{body}</Text>
-        </Card>
+      {page.sections.map(([heading, body], index) => (
+        <Appear key={heading} delay={index * 40}>
+          <Card style={styles.card}>
+            <Text style={[type.label, { color: colors.text }]} accessibilityRole="header">{heading}</Text>
+            <Text style={[type.body, { color: colors.textMuted }]} selectable>{body}</Text>
+          </Card>
+        </Appear>
       ))}
+      {page.links && (
+        <ListGroup>
+          {page.links.map(([icon, title, url]) => (
+            <ListRow key={url} icon={icon} title={title} onPress={() => Linking.openURL(url)} />
+          ))}
+        </ListGroup>
+      )}
     </Screen>
   );
 }
