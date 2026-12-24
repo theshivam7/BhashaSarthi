@@ -4,6 +4,18 @@ A free, open source translation app for English and 21 Indian languages, built w
 
 Status: in development. It is not yet published on any app store.
 
+## Screenshots
+
+From the iOS Simulator.
+
+<p>
+  <img src="assets/screenshots/screenshot-1-translate.png" width="160" alt="Translate">
+  <img src="assets/screenshots/screenshot-2-languages.png" width="160" alt="Language picker">
+  <img src="assets/screenshots/screenshot-3-history.png" width="160" alt="History">
+  <img src="assets/screenshots/screenshot-4-settings.png" width="160" alt="Settings">
+  <img src="assets/screenshots/screenshot-5-dark.png" width="160" alt="Dark theme">
+</p>
+
 ## Features
 
 - Translate typed text, up to 500 characters
@@ -17,7 +29,7 @@ Status: in development. It is not yet published on any app store.
 - Light and dark themes
 - Liquid Glass bars on iOS 26 and later, Material 3 styling on Android
 
-An internet connection is required. Text and recordings are sent to Google to be translated.
+An internet connection is required. Text and recordings are sent to Google to be translated, and only after you agree on the app's data screen. You must be 18 or older to use translation, because the Gemini API terms require it.
 
 ## Supported languages
 

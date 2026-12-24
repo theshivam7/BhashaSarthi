@@ -27,7 +27,8 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#09090B"
+        "monochromeImage": "./assets/monochrome-icon.png",
+        "backgroundColor": "#0E0E10"
       },
       "package": "com.theshivam7.BhashaSarthi",
       "versionCode": 1,
@@ -43,15 +44,19 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/adaptive-icon.png",
+          "image": "./assets/splash-light.png",
           "imageWidth": 220,
-          "backgroundColor": "#09090B"
+          "backgroundColor": "#F7F4F1",
+          "dark": {
+            "image": "./assets/adaptive-icon.png",
+            "backgroundColor": "#0C0A09"
+          }
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "BhashaSarthi uses the microphone to record voice input for translation.",
+          "microphonePermission": "BhashaSarthi records your voice when you tap the microphone, and sends the recording to Google to translate it.",
           "enableBackgroundPlayback": false
         }
       ],
