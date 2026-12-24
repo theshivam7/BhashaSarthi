@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Animated, Linking, Share, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Speech from 'expo-speech';
+import useReduceMotion from '../hooks/useReduceMotion';
 import { radius, space, type, useTheme } from '../theme';
 import { SUPPORT_EMAIL } from '../utils/content';
 import { succeed, tap } from '../utils/haptics';
@@ -13,11 +14,23 @@ import PressableScale from './ui/PressableScale';
 
 function Action({ icon, label, active, onPress }) {
   const { colors } = useTheme();
+  const reduceMotion = useReduceMotion();
+  const [pop] = useState(() => new Animated.Value(1));
+
+  // The icon bounces when an action switches on, such as after copying.
+  useEffect(() => {
+    if (!active || reduceMotion) return;
+    pop.setValue(0.6);
+    Animated.spring(pop, { toValue: 1, speed: 20, bounciness: 16, useNativeDriver: true }).start();
+  }, [active, reduceMotion, pop]);
+
   return (
     <PressableScale style={styles.action} onPress={onPress} accessibilityLabel={label}>
-      <View style={[styles.actionIcon, { backgroundColor: active ? colors.accent : colors.accentSoft }]}>
+      <Animated.View
+        style={[styles.actionIcon, { backgroundColor: active ? colors.accent : colors.accentSoft, transform: [{ scale: pop }] }]}
+      >
         <Icon name={icon} size={20} color={active ? colors.onAccent : colors.onAccentSoft} />
-      </View>
+      </Animated.View>
       <Text style={[type.caption, { color: colors.textMuted }]}>{label}</Text>
     </PressableScale>
   );

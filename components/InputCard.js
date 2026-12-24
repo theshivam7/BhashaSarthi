@@ -1,5 +1,7 @@
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
+import useReduceMotion from '../hooks/useReduceMotion';
 import { MAX_SECONDS } from '../hooks/useVoiceRecorder';
 import { space, type, useTheme } from '../theme';
 import { formatSeconds, MAX_CHARS } from '../utils/translation';
@@ -9,8 +11,30 @@ import PressableScale from './ui/PressableScale';
 
 const BAR_WEIGHTS = [0.35, 0.55, 0.8, 0.6, 1, 0.75, 0.95, 0.5, 0.85, 0.65, 0.4];
 
+// A ring that keeps spreading from the stop button, to show that recording is live.
+function Pulse() {
+  const { colors } = useTheme();
+  const [progress] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(progress, { toValue: 1, duration: 1400, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [progress]);
+
+  const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [1, 1.6] });
+  const opacity = progress.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] });
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.pulse, { borderColor: colors.danger, opacity, transform: [{ scale }] }]}
+    />
+  );
+}
+
 function Recording({ recorder }) {
   const { colors } = useTheme();
+  const reduceMotion = useReduceMotion();
   return (
     <View style={styles.recording}>
       <View style={styles.wave} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
@@ -31,7 +55,10 @@ function Recording({ recorder }) {
         <PressableScale style={styles.side} onPress={recorder.cancel}>
           <Text style={[type.label, { color: colors.textMuted }]}>Cancel</Text>
         </PressableScale>
-        <IconButton icon="stop" label="Stop and translate" variant="danger" size={68} onPress={recorder.stop} />
+        <View>
+          {!reduceMotion && <Pulse />}
+          <IconButton icon="stop" label="Stop and translate" variant="danger" size={68} onPress={recorder.stop} />
+        </View>
         <View style={styles.side} />
       </View>
     </View>
@@ -101,6 +128,7 @@ const styles = StyleSheet.create({
   wave: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 72, marginBottom: space.s },
   bar: { width: 6, borderRadius: 3 },
   timer: { fontVariant: ['tabular-nums'] },
+  pulse: { ...StyleSheet.absoluteFill, borderRadius: 34, borderWidth: 3 },
   recordingActions: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', marginTop: space.l },
   side: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
 });

@@ -3,6 +3,7 @@ import { Animated, StyleSheet, Text } from 'react-native';
 import { radius, space, type, useTheme } from '../theme';
 import { tap } from '../utils/haptics';
 import languages from '../utils/supportedLanguages';
+import Appear from './ui/Appear';
 import Glass from './ui/Glass';
 import IconButton from './ui/IconButton';
 import PressableScale from './ui/PressableScale';
@@ -18,12 +19,14 @@ function LanguageButton({ label, code, disabled, onPress }) {
       accessibilityLabel={`${label}: ${name}. Change language`}
     >
       <Text style={[type.caption, { color: colors.textMuted }]}>{label}</Text>
-      <Text style={[type.title, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
-        {name}
-      </Text>
-      <Text style={[type.caption, { color: colors.accent }]} numberOfLines={1}>
-        {native === name ? ' ' : native}
-      </Text>
+      <Appear key={code} offset={8} style={styles.names}>
+        <Text style={[type.title, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
+          {name}
+        </Text>
+        <Text style={[type.caption, { color: colors.accent }]} numberOfLines={1}>
+          {native === name ? ' ' : native}
+        </Text>
+      </Appear>
     </PressableScale>
   );
 }
@@ -59,6 +62,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.large,
     borderCurve: 'continuous',
   },
+  names: { alignItems: 'center', alignSelf: 'stretch' },
   button: {
     flex: 1,
     alignItems: 'center',
