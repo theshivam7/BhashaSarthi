@@ -15,9 +15,11 @@ import { useTheme } from '../theme';
 const Tab = createNativeBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
-const headerOptions = (colors) =>
+const headerOptions = (scheme, colors) =>
   Platform.select({
     ios: {
+      // iOS takes the status bar color from the screen, not from expo-status-bar.
+      statusBarStyle: scheme === 'dark' ? 'light' : 'dark',
       headerTransparent: true,
       headerLargeTitleEnabled: true,
       headerShadowVisible: false,
@@ -41,9 +43,9 @@ const headerOptions = (colors) =>
 // Each tab has its own stack so that it gets a native header.
 const tabStack = (name, title, component) =>
   function TabStack() {
-    const { colors } = useTheme();
+    const { scheme, colors } = useTheme();
     return (
-      <Stack.Navigator screenOptions={headerOptions(colors)}>
+      <Stack.Navigator screenOptions={headerOptions(scheme, colors)}>
         <Stack.Screen name={name} component={component} options={{ title }} />
       </Stack.Navigator>
     );
@@ -129,7 +131,7 @@ export default function Navigator() {
 
   return (
     <NavigationContainer theme={theme}>
-      <Stack.Navigator screenOptions={headerOptions(colors)}>
+      <Stack.Navigator screenOptions={headerOptions(scheme, colors)}>
         <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
         <Stack.Screen
           name="LanguageSelect"
