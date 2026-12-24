@@ -1,57 +1,32 @@
-<div align="center">
-
 # BhashaSarthi
 
-[![React Native](https://img.shields.io/badge/React_Native-0.81-blue?logo=react)](https://reactnative.dev)
-[![Expo](https://img.shields.io/badge/Expo-54-black?logo=expo)](https://expo.dev)
-[![Gemini](https://img.shields.io/badge/Powered_by-Google_Gemini-4285F4?logo=google)](https://aistudio.google.com)
-[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
-[![Open Source](https://img.shields.io/badge/Open_Source-Yes-brightgreen)](https://github.com/theshivam7/BhashaSarthi)
+A free, open source translation app for English and 21 Indian languages, built with React Native (Expo) and Google Gemini.
 
-**Fast, accurate translation for 22 Indian languages — powered by Google Gemini AI.**
-
-> Coming soon on **Android**, **iOS**, and **Desktop**
-
-[Get Started](#getting-started) · [Features](#features) · [Contributing](#contributing)
-
-</div>
-
----
-
-## Overview
-
-BhashaSarthi is a free, open source React Native (Expo) translation app built for everyone. It supports 22 Indian languages with voice input, text-to-speech, and a clean dark-mode interface. Available on iOS and Android. Translations are powered by Google Gemini 2.5 Flash.
-
-Whether you are a student, developer, traveller, or building on top of this project — BhashaSarthi is free to use, fork, and contribute to.
+Status: in development. It is not yet published on any app store.
 
 ## Features
 
-- Translate between 22 Indian languages
-- **Voice input** — speak and Gemini transcribes + translates in one step
-- **Text-to-speech** — listen to any translation using device TTS
-- Swap source and target languages instantly, including text
-- Translation history saved on-device, up to 50 entries
-- Copy or share any translation
-- Search when selecting a language
-- 500-character input limit with live counter
-- Auto-retry on rate limit with exponential backoff
-- Dark mode only — clean, minimal interface
+- Translate typed text, up to 500 characters
+- Voice input, up to 60 seconds: Gemini transcribes and translates it
+- Listen to a translation, if your phone has a voice for that language
+- Swap languages and text
+- History of the last 50 translations, stored on the device
+- Copy, share or report a translation
+- Search in the language picker
 
-## Tech Stack
+An internet connection is required. Text and recordings are sent to Google to be translated.
 
-| Layer | Technology |
-|---|---|
-| Framework | React Native 0.81 + Expo SDK 54 |
-| Translation + Voice AI | Google Gemini 2.5 Flash (free tier) |
-| Text-to-Speech | expo-speech (device native TTS, free) |
-| Audio Recording | expo-audio |
-| Navigation | React Navigation v7 |
-| Storage | AsyncStorage (on-device only) |
-| HTTP | Axios |
+## Supported languages
 
-## Getting Started
+Assamese, Bengali, Bodo, Dogri, English, Gujarati, Hindi, Kannada, Konkani, Maithili, Malayalam, Manipuri, Marathi, Nepali, Odia, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu, Urdu
 
-### 1. Clone and install
+Quality differs between languages and has not been benchmarked.
+
+## Setup
+
+You need Node.js 22.13 or newer, and Android Studio or Xcode. Expo Go does not work, because the app uses native Firebase modules.
+
+### 1. Install
 
 ```bash
 git clone https://github.com/theshivam7/BhashaSarthi.git
@@ -59,101 +34,56 @@ cd BhashaSarthi
 npm install
 ```
 
-### 2. Get a free Gemini API key
+### 2. Create a Firebase project
 
-1. Go to [Google AI Studio](https://aistudio.google.com/app/apikey)
-2. Sign in with your Google account
-3. Click **Create API key** — no credit card required
+1. Create a project in the [Firebase console](https://console.firebase.google.com).
+2. Add an Android app (and an iOS app if needed) with the ID `com.theshivam7.BhashaSarthi`, or your own ID in `app.json`.
+3. Put `google-services.json` and `GoogleService-Info.plist` in the project root. Both are ignored by Git.
+4. Open AI Logic and choose the Gemini Developer API.
+5. Open App Check and register your apps: Play Integrity for Android, DeviceCheck for iOS.
 
-Free tier: **15 requests/minute, 1500 requests/day**
+No Gemini API key is stored in the app. Do not add one to the code or to a `.env` file.
 
-### 3. Set up environment variables
-
-```bash
-cp .env.example .env
-```
-
-Edit `.env`:
-
-```
-GEMINI_API_KEY=your_gemini_api_key_here
-```
-
-### 4. Run the app
+### 3. Run
 
 ```bash
-npx expo start --clear
+npx expo run:android
 ```
 
-- Press `i` for iOS simulator
-- Press `a` for Android emulator
-- Scan the QR code with [Expo Go](https://expo.dev/go) on your phone (requires Expo SDK 54)
+or
 
-> **Note:** Voice input and custom splash screen require a development or production build. Run `npx expo run:ios` or `npx expo run:android` to test locally, or use `eas build` for a full build.
-
-## Supported Languages (22)
-
-Assamese, Bengali, Bodo, Dogri, English, Gujarati, Hindi, Kannada, Konkani, Maithili, Malayalam, Manipuri, Marathi, Nepali, Odia, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu, Urdu
-
-## Project Structure
-
-```
-BhashaSarthi/
-├── screens/
-│   ├── HomeScreen.js           # Translation UI, voice input, TTS, Gemini API
-│   ├── SavedScreen.js          # Translation history
-│   ├── SettingsScreen.js       # Settings, about, privacy, terms
-│   └── LanguageSelectScreen.js # Language picker with search
-├── components/
-│   └── LanguageItem.js         # Language list item
-├── utils/
-│   ├── colors.js               # Dark mode design tokens
-│   └── supportedLanguages.js   # 22 language code → name map
-├── assets/
-│   ├── fonts/                  # Roboto Regular, Medium, Bold
-│   ├── icon.png                # App icon 1024×1024 RGB
-│   ├── adaptive-icon.png       # Android adaptive icon
-│   ├── splash-icon.png         # Splash screen 1242×2688
-│   └── favicon.png             # Web favicon
-├── App.js                      # Navigation + dark theme setup
-├── babel.config.js             # Babel + react-native-dotenv
-├── eas.json                    # EAS Build config
-├── app.json                    # Expo config, permissions, privacy manifest
-├── .env.example                # Environment variable template
-└── package.json
+```bash
+npx expo run:ios
 ```
 
-## Environment Variables
+Debug builds print an App Check debug token in the device log. Register it under App Check, then Manage debug tokens.
 
-| Variable | Description |
-|---|---|
-| `GEMINI_API_KEY` | Google AI Studio API key |
+### EAS builds
 
-## Permissions
+The config files are not committed, so upload them as [EAS file environment variables](https://docs.expo.dev/eas/environment-variables/) named `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICE_INFO_PLIST`.
 
-| Permission | Platform | Purpose |
-|---|---|---|
-| Microphone | iOS + Android | Voice input recording |
+## Development
 
-## Rate Limits (Free Tier)
+```bash
+npm test
+npm run lint
+```
 
-Gemini 2.5 Flash: **15 req/min** on free tier. The app retries automatically on rate limit errors with exponential backoff.
-
-## License
-
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details. You are free to use, modify, and distribute this app for any purpose.
+```
+App.js        navigation and theme
+screens/      one file per screen
+components/   language bar, result card, language list item
+hooks/        voice recording
+services/     Gemini calls through Firebase AI Logic
+utils/        translation logic, storage, colors, language list, in-app text
+tests/        unit tests for utils/translation.js
+website/      landing page and privacy policy
+```
 
 ## Contributing
 
-Contributions are welcome from everyone. To contribute:
+Issues and pull requests are welcome. Keep changes focused, run the tests and the linter, and say which platform you tested on.
 
-1. Fork the repository
-2. Create a branch: `git checkout -b feat/your-feature`
-3. Commit using conventional commits: `git commit -m "feat: add your feature"`
-4. Open a pull request with a clear description
+## License
 
-Please keep changes focused and test on both iOS and Android before submitting.
-
----
-
-Developed by [Shivam Sharma](https://www.linkedin.com/in/theshivam7/) — IIT Madras
+[MIT](LICENSE). Developed by [Shivam Sharma](https://www.linkedin.com/in/theshivam7/).
