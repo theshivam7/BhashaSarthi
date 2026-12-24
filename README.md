@@ -1,8 +1,22 @@
+<div align="center">
+
 # BhashaSarthi
+
+[![React Native](https://img.shields.io/badge/React_Native-0.88-blue?logo=react)](https://reactnative.dev)
+[![Expo](https://img.shields.io/badge/Expo-58-black?logo=expo)](https://expo.dev)
+[![Gemini](https://img.shields.io/badge/Powered_by-Google_Gemini-4285F4?logo=google)](https://ai.google.dev)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Open Source](https://img.shields.io/badge/Open_Source-Yes-brightgreen)](https://github.com/theshivam7/BhashaSarthi)
+
+**Translation between English and 21 Indian languages, powered by Google Gemini.**
+
+[Run it](#run-it) · [What it does](#what-it-does) · [Contribute](#contribute)
+
+</div>
 
 ![BhashaSarthi: translate between English and 21 Indian languages. Screens of the language picker, a Telugu translation and the dark theme.](assets/readme-banner.png)
 
-A free, open source app that translates between English and 21 Indian languages. Type or speak. Built with React Native (Expo) and Google Gemini.
+A free, open source app. Type or speak, and see how the translation sounds. Built with React Native (Expo).
 
 **Version 1.0.** There is no ready-made download yet, so you build it yourself. It is not on any app store, and it has run only on the iOS Simulator so far.
 
@@ -93,4 +107,12 @@ Planned for version 2.0: [open source translation that runs on your device](http
 
 Issues and pull requests are welcome. Keep changes small, run the tests and linter, and say which platform you tested on.
 
-[MIT license](LICENSE). Made by [Shivam Sharma](https://theshivam.online).
+[MIT license](LICENSE).
+
+---
+
+<div align="center">
+
+Developed by [Shivam Sharma](https://www.linkedin.com/in/theshivam7/), IIT Madras
+
+</div>
