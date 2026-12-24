@@ -1,60 +1,73 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import {
   RecordingPresets,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioRecorder,
+  useAudioRecorderState,
 } from 'expo-audio';
 import { File } from 'expo-file-system';
-import { errorMessage } from '../utils/translation';
+import { tap } from '../utils/haptics';
+import { meterLevel } from '../utils/translation';
 
-const MAX_SECONDS = 60;
+export const MAX_SECONDS = 60;
+const OPTIONS = { ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true };
 
-export default function useVoiceRecorder(onRecorded) {
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+export default function useVoiceRecorder(onRecorded, onError) {
+  const recorder = useAudioRecorder(OPTIONS);
+  const status = useAudioRecorderState(recorder, 100);
   const [isRecording, setIsRecording] = useState(false);
   const busy = useRef(false);
 
-  const start = async () => {
-    const { granted } = await requestRecordingPermissionsAsync();
-    if (!granted) {
-      Alert.alert('Microphone access needed', 'Allow it in your phone settings to use voice input.');
-      return;
-    }
-    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
-    await recorder.prepareToRecordAsync();
-    recorder.record();
-    setIsRecording(true);
-  };
-
-  const stop = async () => {
-    setIsRecording(false);
-    try {
-      await recorder.stop();
-      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
-      await onRecorded(await new File(recorder.uri).base64());
-    } finally {
-      // The privacy policy promises that recordings are not kept, including after a failure.
-      const file = recorder.uri && new File(recorder.uri);
-      if (file?.exists) file.delete();
-    }
-  };
-
-  const toggle = async () => {
+  // Ignore further taps while the recorder is still starting or stopping.
+  const guard = async (action) => {
     if (busy.current) return;
     busy.current = true;
     try {
-      await (isRecording ? stop() : start());
+      await action();
     } catch (error) {
       console.warn('Voice input failed:', error.message);
-      Alert.alert('Voice input failed', errorMessage(error));
+      setIsRecording(false);
+      onError();
     } finally {
       busy.current = false;
     }
   };
 
-  const stopAtLimit = useEffectEvent(toggle);
+  const start = () =>
+    guard(async () => {
+      const { granted } = await requestRecordingPermissionsAsync();
+      if (!granted) {
+        Alert.alert('Microphone access needed', 'Allow it in Settings to use voice input.', [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Open Settings', onPress: () => Linking.openSettings() },
+        ]);
+        return;
+      }
+      tap();
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+      setIsRecording(true);
+    });
+
+  const finish = (send) =>
+    guard(async () => {
+      tap();
+      setIsRecording(false);
+      try {
+        await recorder.stop();
+        await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
+        if (send) await onRecorded(await new File(recorder.uri).base64());
+      } finally {
+        // The privacy policy promises that recordings are not kept, including after a failure.
+        const file = recorder.uri && new File(recorder.uri);
+        if (file?.exists) file.delete();
+      }
+    });
+
+  const stopAtLimit = useEffectEvent(() => finish(true));
 
   useEffect(() => {
     if (!isRecording) return undefined;
@@ -62,5 +75,12 @@ export default function useVoiceRecorder(onRecorded) {
     return () => clearTimeout(timer);
   }, [isRecording]);
 
-  return { isRecording, toggle };
+  return {
+    isRecording,
+    level: meterLevel(status.metering),
+    seconds: status.durationMillis / 1000,
+    start,
+    stop: () => finish(true),
+    cancel: () => finish(false),
+  };
 }

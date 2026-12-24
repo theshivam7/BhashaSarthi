@@ -1,9 +1,21 @@
-import { Alert, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { useEffect, useState } from 'react';
+import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
 import { version } from '../package.json';
-import colors from '../utils/colors';
+import { ListGroup, ListRow } from '../components/ui/ListGroup';
+import PressableScale from '../components/ui/PressableScale';
+import Screen from '../components/ui/Screen';
+import SegmentedControl from '../components/ui/SegmentedControl';
+import { MIN_TOUCH, space, type, useTheme } from '../theme';
+import { applyAppearance } from '../utils/appearance';
 import { SUPPORT_EMAIL } from '../utils/content';
-import { clearHistory } from '../utils/storage';
+import { succeed, tap } from '../utils/haptics';
+import { clearHistory, loadAppearance, saveAppearance } from '../utils/storage';
+
+const APPEARANCES = [
+  { label: 'System', value: 'system' },
+  { label: 'Light', value: 'light' },
+  { label: 'Dark', value: 'dark' },
+];
 
 const confirmClearHistory = () =>
   Alert.alert('Clear History', 'Remove all saved translations?', [
@@ -14,6 +26,7 @@ const confirmClearHistory = () =>
       onPress: async () => {
         try {
           await clearHistory();
+          succeed();
           Alert.alert('Done', 'Translation history cleared.');
         } catch {
           Alert.alert('Could not clear history', 'Please try again.');
@@ -31,75 +44,57 @@ const sendFeedback = async () => {
 };
 
 export default function SettingsScreen({ navigation }) {
+  const { colors } = useTheme();
+  const [appearance, setAppearance] = useState('system');
+
+  useEffect(() => {
+    loadAppearance().then(setAppearance);
+  }, []);
+
+  const changeAppearance = (value) => {
+    tap();
+    setAppearance(value);
+    applyAppearance(value);
+    saveAppearance(value).catch((error) => console.warn('Could not save:', error.message));
+  };
+
   const openPage = (page) => () => navigation.navigate('Info', { page });
-  const rows = [
-    { title: 'Clear History', icon: 'trash-outline', onPress: confirmClearHistory },
-    { title: 'Send Feedback', icon: 'chatbubble-outline', onPress: sendFeedback },
-    { title: 'About BhashaSarthi', icon: 'information-circle-outline', onPress: openPage('about') },
-    { title: 'Terms & Conditions', icon: 'document-text-outline', onPress: openPage('terms') },
-    { title: 'Privacy Policy', icon: 'shield-checkmark-outline', onPress: openPage('privacy') },
-  ];
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <View style={styles.section}>
-        {rows.map((row, index) => (
-          <TouchableOpacity
-            key={row.title}
-            style={[styles.row, index === 0 && styles.firstRow]}
-            onPress={row.onPress}
-            accessibilityRole="button"
-          >
-            <Ionicons name={row.icon} size={22} color={colors.accent} style={styles.rowIcon} />
-            <Text style={styles.rowText}>{row.title}</Text>
-            <MaterialIcons name="chevron-right" size={20} color={colors.darkGrey} />
-          </TouchableOpacity>
-        ))}
-      </View>
+    <Screen>
+      <ListGroup title="Appearance">
+        <View style={styles.segmented}>
+          <SegmentedControl options={APPEARANCES} value={appearance} onChange={changeAppearance} />
+        </View>
+      </ListGroup>
+      <ListGroup title="Support">
+        <ListRow icon="feedback" title="Send Feedback" onPress={sendFeedback} />
+      </ListGroup>
+      <ListGroup title="About">
+        <ListRow icon="info" title="About BhashaSarthi" onPress={openPage('about')} />
+        <ListRow icon="terms" title="Terms & Conditions" onPress={openPage('terms')} />
+        <ListRow icon="privacy" title="Privacy Policy" onPress={openPage('privacy')} />
+      </ListGroup>
+      <ListGroup title="Your data">
+        <ListRow icon="delete" title="Clear History" destructive onPress={confirmClearHistory} />
+      </ListGroup>
 
       <View style={styles.footer}>
-        <Text style={styles.footerText}>Powered by Google Gemini</Text>
-        <Text style={styles.footerText}>v{version}</Text>
-        <TouchableOpacity
+        <Text style={[type.caption, { color: colors.textMuted }]}>Powered by Google Gemini · v{version}</Text>
+        <PressableScale
+          accessibilityRole="link"
           style={styles.link}
           onPress={() => Linking.openURL('https://www.linkedin.com/in/theshivam7/')}
-          accessibilityRole="link"
         >
-          <Text style={styles.linkText}>Made by Shivam Sharma</Text>
-        </TouchableOpacity>
+          <Text style={[type.label, { color: colors.accent }]}>Made by Shivam Sharma</Text>
+        </PressableScale>
       </View>
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingBottom: 40 },
-  section: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 54,
-    paddingHorizontal: 16,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  firstRow: { borderTopWidth: 0 },
-  rowIcon: { width: 36, marginRight: 14, textAlign: 'center' },
-  rowText: { flex: 1, fontSize: 15, color: colors.text, fontFamily: 'Roboto-Regular' },
-  footer: { alignItems: 'center', marginTop: 36, gap: 6 },
-  footerText: { fontSize: 13, color: colors.textMuted, fontFamily: 'Roboto-Regular' },
-  link: { minHeight: 44, justifyContent: 'center' },
-  linkText: {
-    fontSize: 13,
-    color: colors.accent,
-    fontFamily: 'Roboto-Medium',
-    textDecorationLine: 'underline',
-  },
+  segmented: { padding: space.s },
+  footer: { alignItems: 'center', marginTop: space.l },
+  link: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: space.l },
 });

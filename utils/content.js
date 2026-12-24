@@ -22,7 +22,7 @@ export const PAGES = {
     sections: [
       ['What is sent', 'The text you translate and the voice recordings you make are sent to Google Gemini through Firebase AI Logic. Google handles them under the Gemini API terms.'],
       ['App verification', 'Firebase App Check asks Google to confirm that requests come from a genuine copy of this app.'],
-      ['What stays on your phone', 'Your last 50 translations are saved on this device. Android cloud backup is turned off for the app. Voice recordings are deleted after processing.'],
+      ['What stays on your phone', 'Your last 50 translations, recently used languages and theme choice are saved on this device. Android cloud backup is turned off for the app. Voice recordings are deleted after processing.'],
       ['What we do not do', 'There are no accounts, ads or analytics.'],
       ['Deleting your data', 'Use Settings, then Clear History, or uninstall the app.'],
       ['Contact', SUPPORT_EMAIL],

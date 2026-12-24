@@ -12,7 +12,10 @@ Status: in development. It is not yet published on any app store.
 - Swap languages and text
 - History of the last 50 translations, stored on the device
 - Copy, share or report a translation
-- Search in the language picker
+- Search in the language picker and in history, with recently used languages
+- Swipe to delete a history entry, or tap it to open it again
+- Light and dark themes
+- Liquid Glass bars on iOS 26 and later, Material 3 styling on Android
 
 An internet connection is required. Text and recordings are sent to Google to be translated.
 
@@ -20,7 +23,7 @@ An internet connection is required. Text and recordings are sent to Google to be
 
 Assamese, Bengali, Bodo, Dogri, English, Gujarati, Hindi, Kannada, Konkani, Maithili, Malayalam, Manipuri, Marathi, Nepali, Odia, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu, Urdu
 
-Quality differs between languages and has not been benchmarked.
+Quality differs between languages and has not been benchmarked. Bodo and Santali output can mix in letters from other scripts with the current model.
 
 ## Setup
 
@@ -71,11 +74,13 @@ npm run lint
 
 ```
 App.js        navigation and theme
+navigation/   native tabs and stacks
 screens/      one file per screen
-components/   language bar, result card, language list item
-hooks/        voice recording
+components/   translate screen parts, history row, and shared controls in ui/
+theme/        colors for light and dark, spacing, type
+hooks/        translation state, voice recording, reduced motion
 services/     Gemini calls through Firebase AI Logic
-utils/        translation logic, storage, colors, language list, in-app text
+utils/        translation logic, storage, language list, haptics, in-app text
 tests/        unit tests for utils/translation.js
 website/      landing page and privacy policy
 ```

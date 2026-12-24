@@ -1,40 +1,47 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Linking, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Alert, Linking, Share, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Speech from 'expo-speech';
-import colors from '../utils/colors';
+import { radius, space, type, useTheme } from '../theme';
 import { SUPPORT_EMAIL } from '../utils/content';
+import { succeed, tap } from '../utils/haptics';
 import languages from '../utils/supportedLanguages';
 import { hasVoice } from '../utils/translation';
+import Card from './ui/Card';
+import Icon from './ui/Icon';
+import PressableScale from './ui/PressableScale';
 
-function Action({ icon, label, onPress, color = colors.accent }) {
+function Action({ icon, label, active, onPress }) {
+  const { colors } = useTheme();
   return (
-    <TouchableOpacity style={styles.action} onPress={onPress} accessibilityRole="button">
-      <Ionicons name={icon} size={19} color={color} />
-      <Text style={[styles.actionText, { color }]}>{label}</Text>
-    </TouchableOpacity>
+    <PressableScale style={styles.action} onPress={onPress} accessibilityLabel={label}>
+      <View style={[styles.actionIcon, { backgroundColor: active ? colors.accent : colors.accentSoft }]}>
+        <Icon name={icon} size={20} color={active ? colors.onAccent : colors.onAccentSoft} />
+      </View>
+      <Text style={[type.caption, { color: colors.textMuted }]}>{label}</Text>
+    </PressableScale>
   );
 }
 
 // Give this a key per translation so that the copied and speaking states reset.
 export default function ResultCard({ result }) {
+  const { colors } = useTheme();
   const { from, to, original, translated } = result;
   const [copied, setCopied] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [opacity] = useState(() => new Animated.Value(0));
   const copiedTimer = useRef(null);
 
-  useEffect(() => {
-    Animated.timing(opacity, { toValue: 1, duration: 300, useNativeDriver: true }).start();
-    return () => {
+  useEffect(
+    () => () => {
       clearTimeout(copiedTimer.current);
       Speech.stop();
-    };
-  }, [opacity]);
+    },
+    [],
+  );
 
   const copy = async () => {
     await Clipboard.setStringAsync(translated);
+    succeed();
     setCopied(true);
     clearTimeout(copiedTimer.current);
     copiedTimer.current = setTimeout(() => setCopied(false), 1500);
@@ -44,6 +51,7 @@ export default function ResultCard({ result }) {
     Share.share({ message: `${original}\n\n${translated}\n\nTranslated by BhashaSarthi` });
 
   const listen = async () => {
+    tap();
     if (isSpeaking) {
       Speech.stop();
       setIsSpeaking(false);
@@ -51,7 +59,7 @@ export default function ResultCard({ result }) {
     }
     const voices = await Speech.getAvailableVoicesAsync();
     if (voices.length > 0 && !hasVoice(voices, to)) {
-      Alert.alert('No voice available', `This phone has no ${languages[to]} text-to-speech voice.`);
+      Alert.alert('No voice available', `This phone has no ${languages[to].name} text-to-speech voice.`);
       return;
     }
     const done = () => setIsSpeaking(false);
@@ -62,7 +70,7 @@ export default function ResultCard({ result }) {
   const report = async () => {
     const subject = encodeURIComponent('BhashaSarthi translation report');
     const body = encodeURIComponent(
-      `${languages[from]} to ${languages[to]}\n\nOriginal:\n${original}\n\nTranslation:\n${translated}\n\nWhat is wrong:\n`,
+      `${languages[from].name} to ${languages[to].name}\n\nOriginal:\n${original}\n\nTranslation:\n${translated}\n\nWhat is wrong:\n`,
     );
     try {
       await Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`);
@@ -72,53 +80,35 @@ export default function ResultCard({ result }) {
   };
 
   return (
-    <Animated.View style={[styles.card, { opacity }]}>
-      <Text style={styles.language}>{languages[to].toUpperCase()}</Text>
-      <Text style={styles.translated} selectable>{translated}</Text>
-      <View style={styles.actions}>
-        <Action icon={copied ? 'checkmark' : 'copy-outline'} label={copied ? 'Copied' : 'Copy'} onPress={copy} />
-        <Action icon="share-outline" label="Share" onPress={share} />
-        <Action
-          icon={isSpeaking ? 'volume-mute' : 'volume-medium-outline'}
-          label={isSpeaking ? 'Stop' : 'Listen'}
-          color={isSpeaking ? colors.danger : colors.accent}
-          onPress={listen}
-        />
-        <Action icon="flag-outline" label="Report" onPress={report} />
+    <Card>
+      <Text style={[type.caption, styles.language, { color: colors.accent }]}>
+        {[...new Set([languages[to].name, languages[to].native])].join(' · ')}
+      </Text>
+      <Text style={[type.output, { color: colors.text }]} selectable>{translated}</Text>
+      <View style={[styles.actions, { borderTopColor: colors.border }]}>
+        <Action icon={copied ? 'check' : 'copy'} label={copied ? 'Copied' : 'Copy'} active={copied} onPress={copy} />
+        <Action icon={isSpeaking ? 'stop' : 'listen'} label={isSpeaking ? 'Stop' : 'Listen'} active={isSpeaking} onPress={listen} />
+        <Action icon="share" label="Share" onPress={share} />
+        <Action icon="report" label="Report" onPress={report} />
       </View>
-    </Animated.View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-  },
-  language: {
-    fontSize: 11,
-    color: colors.textMuted,
-    fontFamily: 'Roboto-Medium',
-    letterSpacing: 1,
-    marginBottom: 10,
-  },
-  translated: {
-    fontSize: 20,
-    lineHeight: 32,
-    color: colors.text,
-    fontFamily: 'Roboto-Regular',
-    marginBottom: 12,
-  },
+  language: { marginBottom: space.s },
   actions: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: 4,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: space.l,
+    paddingTop: space.m,
   },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
-  actionText: { fontSize: 14, fontFamily: 'Roboto-Medium' },
+  action: { flex: 1, alignItems: 'center', gap: space.xs, borderRadius: radius.small },
+  actionIcon: {
+    width: 48,
+    height: 40,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

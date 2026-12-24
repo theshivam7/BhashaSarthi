@@ -1,61 +1,69 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import colors from '../utils/colors';
+import { useRef, useState } from 'react';
+import { Animated, StyleSheet, Text } from 'react-native';
+import { radius, space, type, useTheme } from '../theme';
+import { tap } from '../utils/haptics';
 import languages from '../utils/supportedLanguages';
+import Glass from './ui/Glass';
+import IconButton from './ui/IconButton';
+import PressableScale from './ui/PressableScale';
 
 function LanguageButton({ label, code, disabled, onPress }) {
+  const { colors } = useTheme();
+  const { name, native } = languages[code];
   return (
-    <TouchableOpacity
+    <PressableScale
       style={styles.button}
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}: ${languages[code]}. Change language`}
+      accessibilityLabel={`${label}: ${name}. Change language`}
     >
-      <Text style={styles.label}>{label.toUpperCase()}</Text>
-      <Text style={styles.language} numberOfLines={1}>{languages[code]}</Text>
-    </TouchableOpacity>
+      <Text style={[type.caption, { color: colors.textMuted }]}>{label}</Text>
+      <Text style={[type.title, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
+        {name}
+      </Text>
+      <Text style={[type.caption, { color: colors.accent }]} numberOfLines={1}>
+        {native === name ? ' ' : native}
+      </Text>
+    </PressableScale>
   );
 }
 
 export default function LanguageBar({ pair, disabled, onPick, onSwap }) {
+  const [turns] = useState(() => new Animated.Value(0));
+  const count = useRef(0);
+
+  const swap = () => {
+    tap();
+    count.current += 1;
+    Animated.spring(turns, { toValue: count.current, bounciness: 8, useNativeDriver: true }).start();
+    onSwap();
+  };
+  const rotate = turns.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
+
   return (
-    <View style={styles.card}>
+    <Glass style={styles.bar}>
       <LanguageButton label="From" code={pair.from} disabled={disabled} onPress={() => onPick('from')} />
-      <TouchableOpacity
-        style={styles.swap}
-        onPress={onSwap}
-        disabled={disabled}
-        accessibilityRole="button"
-        accessibilityLabel="Swap languages"
-      >
-        <MaterialCommunityIcons name="swap-horizontal" size={22} color={colors.text} />
-      </TouchableOpacity>
+      <Animated.View style={{ transform: [{ rotate }] }}>
+        <IconButton icon="swap" label="Swap languages" variant="soft" size={52} disabled={disabled} onPress={swap} />
+      </Animated.View>
       <LanguageButton label="To" code={pair.to} disabled={disabled} onPress={() => onPick('to')} />
-    </View>
+    </Glass>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: 12,
-    padding: 8,
+    padding: space.s,
+    borderRadius: radius.large,
+    borderCurve: 'continuous',
   },
-  button: { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 8, gap: 4 },
-  label: { fontSize: 11, color: colors.textMuted, fontFamily: 'Roboto-Medium', letterSpacing: 1 },
-  language: { fontSize: 15, color: colors.accent, fontFamily: 'Roboto-Medium' },
-  swap: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.surfaceElevated,
+  button: {
+    flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
+    paddingVertical: space.s,
+    paddingHorizontal: space.xs,
+    borderRadius: radius.medium,
   },
 });

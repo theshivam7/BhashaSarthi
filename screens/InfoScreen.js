@@ -1,31 +1,28 @@
-import { useEffect } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import colors from '../utils/colors';
+import { useLayoutEffect } from 'react';
+import { StyleSheet, Text } from 'react-native';
+import Card from '../components/ui/Card';
+import Screen from '../components/ui/Screen';
+import { space, type, useTheme } from '../theme';
 import { PAGES } from '../utils/content';
 
 export default function InfoScreen({ navigation, route }) {
+  const { colors } = useTheme();
   const page = PAGES[route.params.page];
 
-  useEffect(() => {
-    navigation.setOptions({ headerTitle: page.title });
+  useLayoutEffect(() => {
+    navigation.setOptions({ title: page.title });
   }, [navigation, page]);
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <Screen>
       {page.sections.map(([heading, body]) => (
-        <View key={heading} style={styles.section}>
-          <Text style={styles.heading} accessibilityRole="header">{heading}</Text>
-          <Text style={styles.body} selectable>{body}</Text>
-        </View>
+        <Card key={heading} style={styles.card}>
+          <Text style={[type.label, { color: colors.text }]} accessibilityRole="header">{heading}</Text>
+          <Text style={[type.body, { color: colors.textMuted }]} selectable>{body}</Text>
+        </Card>
       ))}
-    </ScrollView>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, paddingBottom: 48, gap: 20 },
-  section: { gap: 6 },
-  heading: { fontSize: 16, color: colors.text, fontFamily: 'Roboto-Medium' },
-  body: { fontSize: 15, lineHeight: 23, color: colors.textMuted, fontFamily: 'Roboto-Regular' },
-});
+const styles = StyleSheet.create({ card: { gap: space.s } });

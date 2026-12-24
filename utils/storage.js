@@ -1,24 +1,37 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { addToHistory } from './translation.js';
+import { addRecent, addToHistory } from './translation.js';
 
-const KEY = 'translationHistory';
+const HISTORY = 'translationHistory';
+const RECENT = 'recentLanguages';
+const APPEARANCE = 'appearance';
 
-export async function loadHistory() {
-  const saved = await AsyncStorage.getItem(KEY);
-  return saved ? JSON.parse(saved) : [];
+async function read(key, fallback) {
+  const saved = await AsyncStorage.getItem(key);
+  return saved ? JSON.parse(saved) : fallback;
 }
 
-const saveHistory = (history) => AsyncStorage.setItem(KEY, JSON.stringify(history));
+const write = (key, value) => AsyncStorage.setItem(key, JSON.stringify(value));
+
+export const loadHistory = () => read(HISTORY, []);
 
 export async function saveTranslation(entry) {
-  await saveHistory(addToHistory(await loadHistory(), entry));
+  await write(HISTORY, addToHistory(await loadHistory(), entry));
 }
 
 export async function deleteTranslation(timestamp) {
   const history = (await loadHistory()).filter((entry) => entry.timestamp !== timestamp);
-  await saveHistory(history);
+  await write(HISTORY, history);
   return history;
 }
 
 // 'lastTranslation' was written by v2.0 and must be erased along with the history.
-export const clearHistory = () => AsyncStorage.multiRemove([KEY, 'lastTranslation']);
+export const clearHistory = () => AsyncStorage.multiRemove([HISTORY, RECENT, 'lastTranslation']);
+
+export const loadRecent = () => read(RECENT, []);
+
+export async function saveRecent(code) {
+  await write(RECENT, addRecent(await loadRecent(), code));
+}
+
+export const loadAppearance = () => read(APPEARANCE, 'system');
+export const saveAppearance = (value) => write(APPEARANCE, value);

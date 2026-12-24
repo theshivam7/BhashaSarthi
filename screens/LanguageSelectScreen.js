@@ -1,86 +1,129 @@
-import { useEffect, useState } from 'react';
-import { FlatList, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import LanguageItem from '../components/LanguageItem';
-import colors from '../utils/colors';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { Platform, SectionList, StyleSheet, Text, View } from 'react-native';
+import EmptyState from '../components/ui/EmptyState';
+import Icon from '../components/ui/Icon';
+import IconButton from '../components/ui/IconButton';
+import PressableScale from '../components/ui/PressableScale';
+import { useTranslator } from '../hooks/useTranslator';
+import { CONTENT_WIDTH, radius, space, type, useTheme } from '../theme';
+import { tap } from '../utils/haptics';
+import { loadRecent } from '../utils/storage';
 import languages from '../utils/supportedLanguages';
+import { searchLanguages } from '../utils/translation';
 
 export default function LanguageSelectScreen({ navigation, route }) {
-  const { side, selected } = route.params;
+  const { side } = route.params;
+  const { colors } = useTheme();
+  const { pair, chooseLanguage } = useTranslator();
   const [query, setQuery] = useState('');
+  const [recent, setRecent] = useState([]);
 
   useEffect(() => {
+    loadRecent()
+      .then(setRecent)
+      .catch((error) => console.warn('Could not load recent languages:', error.message));
+  }, []);
+
+  useLayoutEffect(() => {
     navigation.setOptions({
-      headerTitle: side === 'from' ? 'Translate from' : 'Translate to',
-      headerRight: () => (
-        <TouchableOpacity
-          style={styles.close}
-          onPress={() => navigation.goBack()}
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-        >
-          <Ionicons name="close" size={24} color={colors.text} />
-        </TouchableOpacity>
-      ),
+      title: side === 'from' ? 'Translate from' : 'Translate to',
+      headerSearchBarOptions: {
+        placeholder: 'Search languages',
+        onChangeText: (event) => setQuery(event.nativeEvent.text),
+        onCancelButtonPress: () => setQuery(''),
+        onClose: () => setQuery(''),
+        hideWhenScrolling: false,
+        tintColor: colors.accent,
+        textColor: colors.text,
+      },
+      headerLeft:
+        Platform.OS === 'ios'
+          ? () => <IconButton icon="close" label="Close" onPress={() => navigation.goBack()} />
+          : undefined,
     });
-  }, [navigation, side]);
+  }, [navigation, side, colors]);
 
-  const search = query.trim().toLowerCase();
-  const codes = Object.keys(languages).filter((code) =>
-    languages[code].toLowerCase().includes(search),
-  );
+  const select = (code) => {
+    tap();
+    chooseLanguage(side, code);
+    navigation.goBack();
+  };
 
-  // popTo returns to the open app screen; navigate would stack a second copy of it.
-  const select = (code) =>
-    navigation.popTo('Main', { screen: 'Translate', params: { side, code } });
+  const all = searchLanguages(languages, query);
+  const sections = [
+    { title: 'Recent', data: query ? [] : recent.filter((code) => languages[code]) },
+    { title: 'All languages', data: all },
+  ].filter((section) => section.data.length > 0);
+
+  const renderItem = ({ item }) => {
+    const { name, native } = languages[item];
+    const selected = item === pair[side];
+    return (
+      <PressableScale
+        scaleTo={0.98}
+        onPress={() => select(item)}
+        accessibilityLabel={name}
+        accessibilityState={{ selected }}
+        style={[
+          styles.row,
+          {
+            backgroundColor: selected ? colors.accentSoft : colors.surface,
+            borderColor: selected ? colors.accent : colors.border,
+          },
+        ]}
+      >
+        <View style={styles.names}>
+          <Text style={[type.title, { color: selected ? colors.onAccentSoft : colors.text }]}>{native}</Text>
+          {native !== name && (
+            <Text style={[type.caption, { color: selected ? colors.onAccentSoft : colors.textMuted }]}>{name}</Text>
+          )}
+        </View>
+        {selected && <Icon name="check" size={24} color={colors.onAccentSoft} />}
+      </PressableScale>
+    );
+  };
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.search}>
-        <Ionicons name="search" size={18} color={colors.textMuted} />
-        <TextInput
-          style={styles.input}
-          placeholder="Search language..."
-          placeholderTextColor={colors.textMuted}
-          value={query}
-          onChangeText={setQuery}
-          autoCorrect={false}
-          clearButtonMode="while-editing"
-          keyboardAppearance="dark"
-          accessibilityLabel="Search language"
-        />
-      </View>
-      <FlatList
-        data={codes}
-        keyExtractor={(code) => code}
-        renderItem={({ item }) => (
-          <LanguageItem
-            text={languages[item]}
-            selected={item === selected}
-            onPress={() => select(item)}
-          />
-        )}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.list}
-      />
-    </View>
+    <SectionList
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={styles.list}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      sections={sections}
+      keyExtractor={(code, index) => `${code}-${index}`}
+      stickySectionHeadersEnabled={false}
+      renderSectionHeader={({ section }) => (
+        <Text style={[type.caption, styles.heading, { color: colors.textMuted }]} accessibilityRole="header">
+          {section.title}
+        </Text>
+      )}
+      renderItem={renderItem}
+      ListEmptyComponent={<EmptyState icon="translate" title="No matches" message="Try another name." />}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  list: { paddingBottom: 30 },
-  search: {
+  list: {
+    width: '100%',
+    maxWidth: CONTENT_WIDTH,
+    alignSelf: 'center',
+    paddingHorizontal: space.l,
+    paddingVertical: space.s,
+    paddingBottom: space.xxl * 2,
+  },
+  heading: { paddingHorizontal: space.s, paddingVertical: space.s, textTransform: 'uppercase', letterSpacing: 0.6 },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    margin: 16,
-    paddingHorizontal: 12,
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
+    minHeight: 68,
+    marginBottom: space.s,
+    paddingHorizontal: space.l,
+    paddingVertical: space.s,
+    borderRadius: radius.medium,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  input: { flex: 1, minHeight: 44, fontSize: 15, color: colors.text, fontFamily: 'Roboto-Regular' },
-  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  names: { flex: 1 },
 });
