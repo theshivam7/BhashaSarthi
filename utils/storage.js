@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { addRecent, addToHistory } from './translation.js';
+import { addRecent, addToHistory, togglePin } from './translation.js';
 
 const HISTORY = 'translationHistory';
 const RECENT = 'recentLanguages';
@@ -14,15 +14,17 @@ const write = (key, value) => AsyncStorage.setItem(key, JSON.stringify(value));
 
 export const loadHistory = () => read(HISTORY, []);
 
-export async function saveTranslation(entry) {
-  await write(HISTORY, addToHistory(await loadHistory(), entry));
-}
-
-export async function deleteTranslation(timestamp) {
-  const history = (await loadHistory()).filter((entry) => entry.timestamp !== timestamp);
+// Each change returns the new history.
+async function changeHistory(change) {
+  const history = change(await loadHistory());
   await write(HISTORY, history);
   return history;
 }
+
+export const saveTranslation = (entry) => changeHistory((history) => addToHistory(history, entry));
+export const togglePinned = (entry) => changeHistory((history) => togglePin(history, entry));
+export const deleteTranslation = (timestamp) =>
+  changeHistory((history) => history.filter((entry) => entry.timestamp !== timestamp));
 
 // 'lastTranslation' was written by v2.0 and must be erased along with the history.
 export const clearHistory = () => AsyncStorage.multiRemove([HISTORY, RECENT, 'lastTranslation']);

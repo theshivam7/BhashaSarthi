@@ -1,15 +1,28 @@
 export const MAX_CHARS = 500;
 export const HISTORY_LIMIT = 50;
+// The source language choice that lets the model work out the language.
+export const AUTO = 'auto';
+
+const otherThan = (code) => (code === 'en' ? 'hi' : 'en');
 
 export function pickLanguage(pair, side, code) {
   const other = side === 'from' ? 'to' : 'from';
-  return { ...pair, [side]: code, [other]: pair[other] === code ? pair[side] : pair[other] };
+  const next = { ...pair, [side]: code };
+  if (pair[other] === code) next[other] = pair[side] === AUTO ? otherThan(code) : pair[side];
+  return next;
 }
 
 export function swapTranslation({ pair, text, result }) {
-  if (!result) return { pair: { from: pair.to, to: pair.from }, text, result };
+  if (!result) {
+    // There is nothing to swap to until a language has been detected.
+    if (pair.from === AUTO) return { pair, text, result };
+    return { pair: { from: pair.to, to: pair.from }, text, result };
+  }
+  if (result.from === result.to) return { pair, text, result };
+  // The pin and pronunciation belong to the old translation.
+  const { auto, pinned, romanized, ...rest } = result;
   const swapped = {
-    ...result,
+    ...rest,
     from: result.to,
     to: result.from,
     original: result.translated,
@@ -18,16 +31,26 @@ export function swapTranslation({ pair, text, result }) {
   return { pair: { from: swapped.from, to: swapped.to }, text: swapped.original, result: swapped };
 }
 
-export const addToHistory = (history, entry) => [entry, ...history].slice(0, HISTORY_LIMIT);
+// Pinned entries are kept on top of the limit, so new translations never push them out.
+export function addToHistory(history, entry) {
+  let recent = 0;
+  return [entry, ...history].filter(({ pinned }) => pinned || ++recent <= HISTORY_LIMIT);
+}
 
-export function parseVoiceResponse(raw) {
-  const { transcription, translation } = JSON.parse(raw);
-  if (!transcription?.trim() || !translation?.trim()) throw new Error('NO_SPEECH');
-  return { original: transcription.trim(), translated: translation.trim() };
+export function togglePin(history, entry) {
+  const pinned = !history.some((item) => item.timestamp === entry.timestamp && item.pinned);
+  if (!history.some((item) => item.timestamp === entry.timestamp)) {
+    return addToHistory(history, { ...entry, pinned });
+  }
+  return history.map((item) => (item.timestamp === entry.timestamp ? { ...item, pinned } : item));
 }
 
 export function errorMessage(error) {
   if (error?.message === 'NO_SPEECH') return 'No speech was heard. Please try again.';
+  if (error?.message === 'UNSUPPORTED') return 'That language is not supported yet.';
+  if (error?.message === 'EMPTY' || error?.name === 'SyntaxError') {
+    return 'The translation service had a problem. Please try again later.';
+  }
   const status = error?.customErrorData?.status;
   if (status === 429) return 'Too many requests. Wait a minute and try again.';
   if (status === 401 || status === 403) {
@@ -54,8 +77,8 @@ export function searchLanguages(languages, query) {
 
 export function searchHistory(history, query) {
   const needle = query.trim().toLowerCase();
-  return history.filter(({ original, translated }) =>
-    `${original}\n${translated}`.toLowerCase().includes(needle),
+  return history.filter(({ original, translated, romanized = '' }) =>
+    `${original}\n${translated}\n${romanized}`.toLowerCase().includes(needle),
   );
 }
 
@@ -63,10 +86,12 @@ export function groupByDay(history, now = new Date()) {
   const startOfDay = (date) => new Date(date).setHours(0, 0, 0, 0);
   const today = startOfDay(now);
   const yesterday = startOfDay(today - 1);
+  const unpinned = history.filter((e) => !e.pinned);
   const groups = [
-    { title: 'Today', data: history.filter((e) => e.timestamp >= today) },
-    { title: 'Yesterday', data: history.filter((e) => e.timestamp >= yesterday && e.timestamp < today) },
-    { title: 'Earlier', data: history.filter((e) => e.timestamp < yesterday) },
+    { title: 'Pinned', data: history.filter((e) => e.pinned) },
+    { title: 'Today', data: unpinned.filter((e) => e.timestamp >= today) },
+    { title: 'Yesterday', data: unpinned.filter((e) => e.timestamp >= yesterday && e.timestamp < today) },
+    { title: 'Earlier', data: unpinned.filter((e) => e.timestamp < yesterday) },
   ];
   return groups.filter((group) => group.data.length > 0);
 }

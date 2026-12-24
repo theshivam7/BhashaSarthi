@@ -1,28 +1,17 @@
-import { useCallback, useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Alert, SectionList, StyleSheet, Text } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
 import HistoryRow from '../components/HistoryRow';
 import Backdrop from '../components/ui/Backdrop';
 import EmptyState from '../components/ui/EmptyState';
 import { useTranslator } from '../hooks/useTranslator';
 import { CONTENT_WIDTH, space, type, useTheme } from '../theme';
 import { tap } from '../utils/haptics';
-import { deleteTranslation, loadHistory } from '../utils/storage';
 import { groupByDay, searchHistory } from '../utils/translation';
 
 export default function HistoryScreen({ navigation }) {
   const { colors } = useTheme();
-  const { open } = useTranslator();
-  const [history, setHistory] = useState([]);
+  const { open, history, togglePin, deleteEntry } = useTranslator();
   const [query, setQuery] = useState('');
-
-  useFocusEffect(
-    useCallback(() => {
-      loadHistory()
-        .then(setHistory)
-        .catch((error) => console.warn('Could not load history:', error.message));
-    }, []),
-  );
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -46,13 +35,18 @@ export default function HistoryScreen({ navigation }) {
         style: 'destructive',
         onPress: async () => {
           try {
-            setHistory(await deleteTranslation(timestamp));
+            await deleteEntry(timestamp);
           } catch {
             Alert.alert('Could not delete', 'Please try again.');
           }
         },
       },
     ]);
+  };
+
+  const pin = (entry) => {
+    tap();
+    togglePin(entry).catch(() => Alert.alert('Could not pin', 'Please try again.'));
   };
 
   const reuse = (entry) => {
@@ -76,7 +70,12 @@ export default function HistoryScreen({ navigation }) {
         </Text>
       )}
       renderItem={({ item }) => (
-        <HistoryRow entry={item} onOpen={() => reuse(item)} onDelete={() => confirmDelete(item.timestamp)} />
+        <HistoryRow
+          entry={item}
+          onOpen={() => reuse(item)}
+          onPin={() => pin(item)}
+          onDelete={() => confirmDelete(item.timestamp)}
+        />
       )}
       ListEmptyComponent={
         history.length === 0 ? (

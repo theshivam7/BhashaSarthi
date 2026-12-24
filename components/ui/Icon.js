@@ -21,6 +21,8 @@ const ICONS = {
   report: ['flag-outline', 'flag-outline'],
   retry: ['refresh', 'refresh'],
   share: ['share-outline', 'share-variant-outline'],
+  star: ['star-outline', 'star-outline'],
+  starFilled: ['star', 'star'],
   stop: ['stop', 'stop'],
   swap: ['swap-horizontal', 'swap-horizontal'],
   terms: ['document-text-outline', 'file-document-outline'],

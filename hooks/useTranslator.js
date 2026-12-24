@@ -1,9 +1,9 @@
 import { createContext, use, useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import { translateAudio, translateText } from '../services/gemini';
+import { translate as requestTranslation } from '../services/gemini';
 import { fail, succeed } from '../utils/haptics';
-import { loadConsent, loadHistory, saveConsent, saveRecent, saveTranslation } from '../utils/storage';
-import { errorMessage, MAX_CHARS, pickLanguage, swapTranslation } from '../utils/translation';
+import * as storage from '../utils/storage';
+import { AUTO, errorMessage, MAX_CHARS, pickLanguage, swapTranslation } from '../utils/translation';
 
 const TranslatorContext = createContext(null);
 
@@ -17,19 +17,25 @@ export function TranslatorProvider({ children }) {
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [consent, setConsent] = useState(false);
+  const [history, setHistory] = useState([]);
 
   const open = (entry) => {
-    setPair({ from: entry.from, to: entry.to });
+    setPair({ from: entry.auto ? AUTO : entry.from, to: entry.to });
     setText(entry.original);
     setResult(entry);
     setError(null);
   };
 
   useEffect(() => {
-    loadHistory()
-      .then(([last]) => last && open(last))
+    storage
+      .loadHistory()
+      .then((saved) => {
+        setHistory(saved);
+        if (saved.length > 0) open(saved[0]);
+      })
       .catch((reason) => console.warn('Could not load history:', reason.message));
-    loadConsent()
+    storage
+      .loadConsent()
       .then(setConsent)
       .catch((reason) => console.warn('Could not load consent:', reason.message));
   }, []);
@@ -37,18 +43,28 @@ export function TranslatorProvider({ children }) {
   // Permission to send text and recordings to Google, asked before the first request.
   const changeConsent = (value) => {
     setConsent(value);
-    saveConsent(value).catch((reason) => console.warn('Could not save:', reason.message));
+    storage.saveConsent(value).catch((reason) => console.warn('Could not save:', reason.message));
   };
 
-  const run = async (request, canRetry) => {
+  const remember = async (translation) => {
+    const entry = { ...translation, timestamp: Date.now() };
+    try {
+      setHistory(await storage.saveTranslation(entry));
+    } catch (reason) {
+      console.warn('Could not save:', reason.message);
+    }
+    return entry;
+  };
+
+  const run = async (input, canRetry) => {
     setIsLoading(true);
     setError(null);
     try {
-      const entry = { ...(await request()), timestamp: Date.now() };
+      const entry = await remember(await requestTranslation(input));
       setResult(entry);
+      if (input.kind !== 'text') setText(entry.original);
       succeed();
       AccessibilityInfo.announceForAccessibility(entry.translated);
-      saveTranslation(entry).catch((reason) => console.warn('Could not save:', reason.message));
     } catch (reason) {
       console.warn('Translation failed:', reason.message);
       fail();
@@ -64,37 +80,40 @@ export function TranslatorProvider({ children }) {
       setError({ title: 'Text too long', message: `Shorten it to ${MAX_CHARS} characters.` });
       return;
     }
-    run(async () => ({ ...pair, original, translated: await translateText(original, pair.from, pair.to) }), true);
+    run({ kind: 'text', ...pair, text: original }, true);
   };
 
-  const translateRecording = (audio) => {
-    // Permission can be withdrawn in Settings while a recording is still running.
-    if (!consent) return undefined;
-    return run(async () => {
-      const { original, translated } = await translateAudio(audio, pair.from, pair.to);
-      setText(original);
-      return { ...pair, original, translated };
-    }, false);
-  };
+  // Permission can be withdrawn in Settings while a recording is still running.
+  const translateRecording = (data) => consent && run({ kind: 'audio', ...pair, data }, false);
 
   const swap = () => {
     const next = swapTranslation({ pair, text, result });
     setPair(next.pair);
     setText(next.text);
-    setResult(next.result);
+    // A reversed translation is a new one, so pinning it does not change the original.
+    setResult(next.result === result ? result : next.result && { ...next.result, timestamp: Date.now() });
     setError(null);
   };
 
   const chooseLanguage = (side, code) => {
     setPair(pickLanguage(pair, side, code));
     setError(null);
-    saveRecent(code).catch((reason) => console.warn('Could not save:', reason.message));
+    if (code !== AUTO) {
+      storage.saveRecent(code).catch((reason) => console.warn('Could not save:', reason.message));
+    }
   };
 
   const clear = () => {
     setText('');
     setResult(null);
     setError(null);
+  };
+
+  const togglePin = async (entry) => setHistory(await storage.togglePinned(entry));
+  const deleteEntry = async (timestamp) => setHistory(await storage.deleteTranslation(timestamp));
+  const deleteHistory = async () => {
+    await storage.clearHistory();
+    setHistory([]);
   };
 
   const value = {
@@ -104,6 +123,7 @@ export function TranslatorProvider({ children }) {
     error,
     isLoading,
     consent,
+    history,
     changeConsent,
     setText,
     setError,
@@ -113,6 +133,9 @@ export function TranslatorProvider({ children }) {
     chooseLanguage,
     clear,
     open,
+    togglePin,
+    deleteEntry,
+    deleteHistory,
   };
 
   return <TranslatorContext value={value}>{children}</TranslatorContext>;

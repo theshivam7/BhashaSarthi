@@ -3,14 +3,17 @@ import { Animated, StyleSheet, Text } from 'react-native';
 import { radius, space, type, useTheme } from '../theme';
 import { tap } from '../utils/haptics';
 import languages from '../utils/supportedLanguages';
+import { AUTO } from '../utils/translation';
 import Appear from './ui/Appear';
 import Glass from './ui/Glass';
 import IconButton from './ui/IconButton';
 import PressableScale from './ui/PressableScale';
 
-function LanguageButton({ label, code, disabled, onPress }) {
+function LanguageButton({ label, code, detected, disabled, onPress }) {
   const { colors } = useTheme();
-  const { name, native } = languages[code];
+  // With detection on, the second line shows the language that was found.
+  const { name, native } =
+    code === AUTO ? { name: 'Detect', native: languages[detected]?.name ?? 'Auto' } : languages[code];
   return (
     <PressableScale
       style={styles.button}
@@ -19,7 +22,7 @@ function LanguageButton({ label, code, disabled, onPress }) {
       accessibilityLabel={`${label}: ${name}. Change language`}
     >
       <Text style={[type.caption, { color: colors.textMuted }]}>{label}</Text>
-      <Appear key={code} offset={8} style={styles.names}>
+      <Appear key={`${code}-${native}`} offset={8} style={styles.names}>
         <Text style={[type.title, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
           {name}
         </Text>
@@ -31,7 +34,7 @@ function LanguageButton({ label, code, disabled, onPress }) {
   );
 }
 
-export default function LanguageBar({ pair, disabled, onPick, onSwap }) {
+export default function LanguageBar({ pair, detected, disabled, onPick, onSwap }) {
   const [turns] = useState(() => new Animated.Value(0));
   const count = useRef(0);
 
@@ -45,7 +48,13 @@ export default function LanguageBar({ pair, disabled, onPick, onSwap }) {
 
   return (
     <Glass style={styles.bar}>
-      <LanguageButton label="From" code={pair.from} disabled={disabled} onPress={() => onPick('from')} />
+      <LanguageButton
+        label="From"
+        code={pair.from}
+        detected={detected}
+        disabled={disabled}
+        onPress={() => onPick('from')}
+      />
       <Animated.View style={{ transform: [{ rotate }] }}>
         <IconButton icon="swap" label="Swap languages" variant="soft" size={52} disabled={disabled} onPress={swap} />
       </Animated.View>

@@ -13,7 +13,7 @@ import { radius, space, type, useTheme } from '../theme';
 import { applyAppearance } from '../utils/appearance';
 import { SUPPORT_EMAIL } from '../utils/content';
 import { succeed, tap } from '../utils/haptics';
-import { clearHistory, loadAppearance, saveAppearance } from '../utils/storage';
+import { loadAppearance, saveAppearance } from '../utils/storage';
 
 const APPEARANCES = [
   { label: 'System', value: 'system' },
@@ -21,15 +21,15 @@ const APPEARANCES = [
   { label: 'Dark', value: 'dark' },
 ];
 
-const confirmClearHistory = () =>
-  Alert.alert('Delete history', 'Remove all saved translations from this phone?', [
+const confirmDeleteHistory = (deleteHistory) =>
+  Alert.alert('Delete history', 'Remove all saved translations from this phone, including pinned ones?', [
     { text: 'Cancel', style: 'cancel' },
     {
       text: 'Delete',
       style: 'destructive',
       onPress: async () => {
         try {
-          await clearHistory();
+          await deleteHistory();
           succeed();
           Alert.alert('Done', 'Translation history deleted.');
         } catch {
@@ -49,7 +49,7 @@ const contactSupport = async () => {
 
 export default function SettingsScreen({ navigation }) {
   const { colors } = useTheme();
-  const { consent } = useTranslator();
+  const { consent, deleteHistory } = useTranslator();
   const [appearance, setAppearance] = useState('system');
 
   useEffect(() => {
@@ -99,7 +99,7 @@ export default function SettingsScreen({ navigation }) {
           />
           <ListRow icon="privacy" title="Privacy Policy" onPress={openPage('privacy')} />
           <ListRow icon="terms" title="Terms of Use" onPress={openPage('terms')} />
-          <ListRow icon="delete" title="Delete history" destructive onPress={confirmClearHistory} />
+          <ListRow icon="delete" title="Delete history" destructive onPress={() => confirmDeleteHistory(deleteHistory)} />
         </ListGroup>
       </Appear>
 

@@ -2,12 +2,13 @@ import { StyleSheet, Text, useWindowDimensions, View, ScrollView } from 'react-n
 import { CONTENT_WIDTH, radius, space, type, useTheme } from '../theme';
 import languages from '../utils/supportedLanguages';
 import Icon from './ui/Icon';
+import IconButton from './ui/IconButton';
 import PressableScale from './ui/PressableScale';
 
 const DELETE_WIDTH = 88;
 
 // Swiping left reveals Delete, using the platform's own scrolling physics.
-export default function HistoryRow({ entry, onOpen, onDelete }) {
+export default function HistoryRow({ entry, onOpen, onPin, onDelete }) {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const rowWidth = Math.min(width, CONTENT_WIDTH) - space.l * 2;
@@ -23,14 +24,25 @@ export default function HistoryRow({ entry, onOpen, onDelete }) {
       <PressableScale
         scaleTo={0.98}
         onPress={onOpen}
+        accessibilityLabel={`${languages[entry.from]?.name} to ${languages[entry.to]?.name}, ${entry.original}, ${entry.translated}${entry.pinned ? ', pinned' : ''}`}
         accessibilityHint="Opens this translation"
-        accessibilityActions={[{ name: 'delete', label: 'Delete' }]}
-        onAccessibilityAction={onDelete}
+        accessibilityActions={[
+          { name: 'pin', label: entry.pinned ? 'Unpin' : 'Pin' },
+          { name: 'delete', label: 'Delete' },
+        ]}
+        onAccessibilityAction={(event) => (event.nativeEvent.actionName === 'pin' ? onPin() : onDelete())}
         style={[styles.card, { width: rowWidth, backgroundColor: colors.surface, borderColor: colors.border }]}
       >
-        <Text style={[type.caption, { color: colors.accent }]}>
-          {languages[entry.from]?.name ?? entry.from} → {languages[entry.to]?.name ?? entry.to}
-        </Text>
+        <View style={styles.header}>
+          <Text style={[type.caption, styles.pair, { color: colors.accent }]}>
+            {languages[entry.from]?.name ?? entry.from} → {languages[entry.to]?.name ?? entry.to}
+          </Text>
+          <IconButton
+            icon={entry.pinned ? 'starFilled' : 'star'}
+            label={entry.pinned ? 'Unpin translation' : 'Pin translation'}
+            onPress={onPin}
+          />
+        </View>
         <Text style={[type.body, { color: colors.textMuted }]} numberOfLines={2}>{entry.original}</Text>
         <Text style={[type.title, styles.translated, { color: colors.text }]} numberOfLines={3}>
           {entry.translated}
@@ -58,6 +70,8 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
   },
+  header: { flexDirection: 'row', alignItems: 'center', marginTop: -space.s, marginRight: -space.s },
+  pair: { flex: 1 },
   translated: { fontWeight: '600' },
   deleteSlot: { width: DELETE_WIDTH, paddingLeft: space.s },
   delete: {

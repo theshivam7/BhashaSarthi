@@ -9,12 +9,13 @@ import {
   hasVoice,
   HISTORY_LIMIT,
   meterLevel,
-  parseVoiceResponse,
   pickLanguage,
   searchHistory,
   searchLanguages,
   swapTranslation,
+  togglePin,
 } from '../utils/translation.js';
+import { buildRequest, parseResponse } from '../utils/prompts.js';
 import { palettes } from '../theme/palettes.js';
 import languages from '../utils/supportedLanguages.js';
 
@@ -41,12 +42,6 @@ test('history keeps the newest entries up to the limit', () => {
   const next = addToHistory(full, { id: 'new' });
   assert.equal(next.length, HISTORY_LIMIT);
   assert.equal(next[0].id, 'new');
-});
-
-test('voice responses are trimmed, and silence is rejected', () => {
-  const raw = JSON.stringify({ transcription: ' Hello ', translation: ' नमस्ते ' });
-  assert.deepEqual(parseVoiceResponse(raw), { original: 'Hello', translated: 'नमस्ते' });
-  assert.throws(() => parseVoiceResponse('{"transcription":"","translation":""}'), /NO_SPEECH/);
 });
 
 test('errors map to readable messages', () => {
@@ -127,4 +122,55 @@ test('text colors are readable in both themes', () => {
       assert.ok(ratio >= 4.5, `${scheme}: ${fg} on ${bg} is ${ratio.toFixed(2)}`);
     }
   }
+});
+
+test('pinned entries survive the history limit', () => {
+  const full = Array.from({ length: HISTORY_LIMIT }, (_, id) => ({ timestamp: id }));
+  full[HISTORY_LIMIT - 1].pinned = true;
+  const next = addToHistory(full, { timestamp: 'new' });
+  assert.equal(next.length, HISTORY_LIMIT + 1);
+  assert.equal(next.at(-1).pinned, true);
+});
+
+test('pinning toggles an entry, and restores one that was trimmed', () => {
+  const entry = { timestamp: 1 };
+  const pinned = togglePin([entry], entry);
+  assert.equal(pinned[0].pinned, true);
+  assert.equal(togglePin(pinned, entry)[0].pinned, false);
+  assert.deepEqual(togglePin([], entry), [{ timestamp: 1, pinned: true }]);
+});
+
+test('pinned entries are grouped first and only once', () => {
+  const groups = groupByDay([{ timestamp: day(0) }, { timestamp: day(-5), pinned: true }], new Date(day(0)));
+  assert.deepEqual(groups.map((g) => [g.title, g.data.length]), [['Pinned', 1], ['Today', 1]]);
+});
+
+test('detected source languages work with swap and the language picker', () => {
+  const pair = { from: 'auto', to: 'en' };
+  assert.deepEqual(swapTranslation({ pair, text: 'a', result: null }).pair, pair);
+  assert.deepEqual(pickLanguage(pair, 'to', 'hi'), { from: 'auto', to: 'hi' });
+  assert.deepEqual(pickLanguage({ from: 'en', to: 'hi' }, 'from', 'auto'), { from: 'auto', to: 'hi' });
+  const result = { from: 'ta', to: 'en', original: 'a', translated: 'b', auto: true, romanized: 'x', timestamp: 1 };
+  assert.deepEqual(swapTranslation({ pair, text: 'a', result }).result, {
+    from: 'en', to: 'ta', original: 'b', translated: 'a', timestamp: 1,
+  });
+});
+
+test('requests ask only for what they need', () => {
+  const fields = (input) => Object.keys(buildRequest(input).responseSchema.properties);
+  assert.deepEqual(fields({ kind: 'text', from: 'en', to: 'hi' }), ['translation', 'romanized']);
+  assert.deepEqual(fields({ kind: 'text', from: 'hi', to: 'en' }), ['translation']);
+  assert.deepEqual(fields({ kind: 'audio', from: 'auto', to: 'ta' }), ['source', 'detected', 'translation', 'romanized']);
+  assert.match(buildRequest({ kind: 'text', from: 'en', to: 'sat' }).systemInstruction, /ᱥᱟᱱᱛᱟᱲᱤ/);
+});
+
+test('answers are checked and turned into history entries', () => {
+  const input = { kind: 'text', from: 'auto', to: 'en', text: 'நன்றி' };
+  assert.deepEqual(parseResponse('{"detected":"ta","translation":" Thank you "}', input), {
+    from: 'ta', to: 'en', original: 'நன்றி', translated: 'Thank you', auto: true,
+  });
+  assert.throws(() => parseResponse('{"detected":"other","translation":"Hi"}', input), /UNSUPPORTED/);
+  assert.throws(() => parseResponse('', input), /EMPTY/);
+  const silent = { kind: 'audio', from: 'en', to: 'hi' };
+  assert.throws(() => parseResponse('{"source":"","translation":""}', silent), /NO_SPEECH/);
 });

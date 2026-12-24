@@ -9,7 +9,9 @@ import { CONTENT_WIDTH, radius, space, type, useTheme } from '../theme';
 import { tap } from '../utils/haptics';
 import { loadRecent } from '../utils/storage';
 import languages from '../utils/supportedLanguages';
-import { searchLanguages } from '../utils/translation';
+import { AUTO, searchLanguages } from '../utils/translation';
+
+const DETECT = { name: 'Detect language', native: 'Detect language' };
 
 export default function LanguageSelectScreen({ navigation, route }) {
   const { side } = route.params;
@@ -50,13 +52,15 @@ export default function LanguageSelectScreen({ navigation, route }) {
   };
 
   const all = searchLanguages(languages, query);
+  const detect = side === 'from' && DETECT.name.toLowerCase().includes(query.trim().toLowerCase());
   const sections = [
+    { title: '', data: detect ? [AUTO] : [] },
     { title: 'Recent', data: query ? [] : recent.filter((code) => languages[code]) },
     { title: 'All languages', data: all },
   ].filter((section) => section.data.length > 0);
 
   const renderItem = ({ item }) => {
-    const { name, native } = languages[item];
+    const { name, native } = item === AUTO ? DETECT : languages[item];
     const selected = item === pair[side];
     return (
       <PressableScale
@@ -93,11 +97,13 @@ export default function LanguageSelectScreen({ navigation, route }) {
       sections={sections}
       keyExtractor={(code, index) => `${code}-${index}`}
       stickySectionHeadersEnabled={false}
-      renderSectionHeader={({ section }) => (
-        <Text style={[type.caption, styles.heading, { color: colors.textMuted }]} accessibilityRole="header">
-          {section.title}
-        </Text>
-      )}
+      renderSectionHeader={({ section }) =>
+        section.title !== '' && (
+          <Text style={[type.caption, styles.heading, { color: colors.textMuted }]} accessibilityRole="header">
+            {section.title}
+          </Text>
+        )
+      }
       renderItem={renderItem}
       ListEmptyComponent={<EmptyState icon="translate" title="No matches" message="Try another name." />}
     />

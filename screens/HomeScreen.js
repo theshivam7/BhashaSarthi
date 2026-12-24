@@ -33,6 +33,7 @@ export default function HomeScreen({ navigation }) {
     <Screen automaticallyAdjustKeyboardInsets={isFocused}>
       <LanguageBar
         pair={pair}
+        detected={result?.auto ? result.from : null}
         disabled={isBusy}
         onSwap={actions.swap}
         onPick={(side) => navigation.navigate('LanguageSelect', { side })}

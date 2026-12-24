@@ -15,7 +15,6 @@ const POINTS = [
   ['translate', 'To translate, your text or voice recording is sent to Google\u2019s Gemini AI.'],
   ['privacy', 'Google may store it and have people review it. Do not include private or sensitive information.'],
   ['history', 'History stays on your phone. You can delete it, or turn this permission off, in Settings.'],
-  ['info', 'You must be 18 or older to use translation.'],
 ];
 
 export default function ConsentScreen({ navigation }) {
@@ -58,11 +57,11 @@ export default function ConsentScreen({ navigation }) {
         </Appear>
       ))}
 
-      <Appear delay={340} style={styles.actions}>
+      <Appear delay={280} style={styles.actions}>
         {consent ? (
           <Button title="Turn off AI translation" icon="close" onPress={() => choose(false)} />
         ) : (
-          <Button title="I am 18 or older. Agree" icon="check" onPress={() => choose(true)} />
+          <Button title="Agree and continue" icon="check" onPress={() => choose(true)} />
         )}
         <PressableScale style={styles.link} onPress={() => navigation.goBack()}>
           <Text style={[type.label, { color: colors.textMuted }]}>{consent ? 'Keep it on' : 'Not now'}</Text>

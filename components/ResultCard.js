@@ -3,6 +3,7 @@ import { Alert, Animated, Linking, Share, StyleSheet, Text, View } from 'react-n
 import * as Clipboard from 'expo-clipboard';
 import * as Speech from 'expo-speech';
 import useReduceMotion from '../hooks/useReduceMotion';
+import { useTranslator } from '../hooks/useTranslator';
 import { radius, space, type, useTheme } from '../theme';
 import { SUPPORT_EMAIL } from '../utils/content';
 import { succeed, tap } from '../utils/haptics';
@@ -10,6 +11,7 @@ import languages from '../utils/supportedLanguages';
 import { hasVoice } from '../utils/translation';
 import Card from './ui/Card';
 import Icon from './ui/Icon';
+import IconButton from './ui/IconButton';
 import PressableScale from './ui/PressableScale';
 
 function Action({ icon, label, active, onPress }) {
@@ -39,9 +41,12 @@ function Action({ icon, label, active, onPress }) {
 // Give this a key per translation so that the copied and speaking states reset.
 export default function ResultCard({ result }) {
   const { colors } = useTheme();
-  const { from, to, original, translated } = result;
+  const { from, to, original, translated, romanized, auto, timestamp } = result;
+  const { history, togglePin } = useTranslator();
+  const pinned = history.some((entry) => entry.timestamp === timestamp && entry.pinned);
   const [copied, setCopied] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [canListen, setCanListen] = useState(false);
   const copiedTimer = useRef(null);
 
   useEffect(
@@ -51,6 +56,18 @@ export default function ResultCard({ result }) {
     },
     [],
   );
+
+  // Listen is offered only if the phone can speak this language. An empty list means it has not said yet.
+  useEffect(() => {
+    Speech.getAvailableVoicesAsync()
+      .then((voices) => setCanListen(voices.length === 0 || hasVoice(voices, to)))
+      .catch(() => setCanListen(false));
+  }, [to]);
+
+  const pin = () => {
+    tap();
+    togglePin(result).catch(() => Alert.alert('Could not pin', 'Please try again.'));
+  };
 
   const copy = async () => {
     await Clipboard.setStringAsync(translated);
@@ -68,11 +85,6 @@ export default function ResultCard({ result }) {
     if (isSpeaking) {
       Speech.stop();
       setIsSpeaking(false);
-      return;
-    }
-    const voices = await Speech.getAvailableVoicesAsync();
-    if (voices.length > 0 && !hasVoice(voices, to)) {
-      Alert.alert('No voice available', `This phone has no ${languages[to].name} text-to-speech voice.`);
       return;
     }
     const done = () => setIsSpeaking(false);
@@ -94,13 +106,31 @@ export default function ResultCard({ result }) {
 
   return (
     <Card>
-      <Text style={[type.caption, styles.language, { color: colors.accent }]}>
-        {[...new Set([languages[to].name, languages[to].native])].join(' · ')}
-      </Text>
+      <View style={styles.header}>
+        <View style={styles.heading}>
+          {auto && (
+            <Text style={[type.caption, { color: colors.textMuted }]}>Detected {languages[from].name}</Text>
+          )}
+          <Text style={[type.caption, { color: colors.accent }]}>
+            {[...new Set([languages[to].name, languages[to].native])].join(' · ')}
+          </Text>
+        </View>
+        <IconButton
+          icon={pinned ? 'starFilled' : 'star'}
+          label={pinned ? 'Unpin translation' : 'Pin translation'}
+          variant={pinned ? 'soft' : 'plain'}
+          onPress={pin}
+        />
+      </View>
       <Text style={[type.output, { color: colors.text }]} selectable>{translated}</Text>
+      {romanized && (
+        <Text style={[type.body, styles.romanized, { color: colors.textMuted }]} selectable>{romanized}</Text>
+      )}
       <View style={[styles.actions, { borderTopColor: colors.border }]}>
         <Action icon={copied ? 'check' : 'copy'} label={copied ? 'Copied' : 'Copy'} active={copied} onPress={copy} />
-        <Action icon={isSpeaking ? 'stop' : 'listen'} label={isSpeaking ? 'Stop' : 'Listen'} active={isSpeaking} onPress={listen} />
+        {canListen && (
+          <Action icon={isSpeaking ? 'stop' : 'listen'} label={isSpeaking ? 'Stop' : 'Listen'} active={isSpeaking} onPress={listen} />
+        )}
         <Action icon="share" label="Share" onPress={share} />
         <Action icon="report" label="Report" onPress={report} />
       </View>
@@ -109,7 +139,9 @@ export default function ResultCard({ result }) {
 }
 
 const styles = StyleSheet.create({
-  language: { marginBottom: space.s },
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: space.xs },
+  heading: { flex: 1 },
+  romanized: { marginTop: space.s },
   actions: {
     flexDirection: 'row',
     borderTopWidth: StyleSheet.hairlineWidth,
