@@ -91,6 +91,7 @@ export default function InputCard({ text, onChangeText, onClear, recorder, disab
         value={text}
         onChangeText={onChangeText}
         maxLength={MAX_CHARS}
+        editable={!disabled}
         keyboardAppearance={scheme}
         selectionColor={colors.accent}
         cursorColor={colors.accent}
@@ -98,9 +99,9 @@ export default function InputCard({ text, onChangeText, onClear, recorder, disab
       />
       <View style={styles.footer}>
         {text === '' ? (
-          <IconButton icon="paste" label="Paste" onPress={paste} />
+          <IconButton icon="paste" label="Paste" disabled={disabled} onPress={paste} />
         ) : (
-          <IconButton icon="close" label="Clear text" onPress={onClear} />
+          <IconButton icon="close" label="Clear text" disabled={disabled} onPress={onClear} />
         )}
         <Text
           style={[type.caption, styles.count, { color: text.length >= MAX_CHARS * 0.8 ? colors.accent : colors.textMuted }]}

@@ -61,8 +61,8 @@ export function TranslatorProvider({ children }) {
     setError(null);
     try {
       const entry = await remember(await requestTranslation(input));
-      setResult(entry);
-      if (input.kind !== 'text') setText(entry.original);
+      // Another entry can be opened from History while waiting, so show everything from this one.
+      open(entry);
       succeed();
       AccessibilityInfo.announceForAccessibility(entry.translated);
     } catch (reason) {
