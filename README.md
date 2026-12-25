@@ -18,7 +18,9 @@
 
 A free, open source app. Type or speak, and see how the translation sounds. Built with React Native (Expo).
 
-**Version 1.0.** There is no ready-made download yet, so you build it yourself. It is not on any app store, and it has run only on the iOS Simulator so far.
+**Version 1.0.** There is no ready-made download yet, so you build it yourself. It is not on any app store.
+
+**Tested so far:** live translation in the iOS Simulator, from English into 14 of the 21 Indian languages. Voice input, Android and real phones are not tested yet.
 
 ## What it does
 
