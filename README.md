@@ -16,11 +16,9 @@
 
 ![BhashaSarthi: translate between English and 21 Indian languages. Screens of the language picker, a Telugu translation and the dark theme.](assets/readme-banner.png)
 
-A free, open source app. Type or speak, and see how the translation sounds. Built with React Native (Expo).
+Free and open source. Version 1.0 has no download or app store release yet, so you build it yourself.
 
-**Version 1.0.** There is no ready-made download yet, so you build it yourself. It is not on any app store.
-
-**Tested so far:** live translation in the iOS Simulator, from English into 14 of the 21 Indian languages. Voice input, Android and real phones are not tested yet.
+**Tested so far:** live translation in the iOS Simulator, from English into all 21 Indian languages, and voice clips in Hindi, Tamil, Telugu, Bengali and English. Android is not tested yet.
 
 ## What it does
 
@@ -33,8 +31,6 @@ A free, open source app. Type or speak, and see how the translation sounds. Buil
 - Has light and dark themes
 
 **Languages:** Assamese, Bengali, Bodo, Dogri, English, Gujarati, Hindi, Kannada, Konkani, Maithili, Malayalam, Manipuri, Marathi, Nepali, Odia, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu, Urdu
-
-Quality differs between languages and has not been measured. Bodo and Santali can mix in letters from other scripts.
 
 **Privacy:** translation needs the internet. Your text or recording is sent to Google, and only after you agree in the app.
 
